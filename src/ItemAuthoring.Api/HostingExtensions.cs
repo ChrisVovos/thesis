@@ -14,11 +14,11 @@ public static class ApiCorsPolicies
 public static class ApiEnvironments
 {
     /// <summary>
-    /// The environment used for the comparative measurements.
+    /// The environment used for the comparative evaluation of the two surfaces.
     /// </summary>
     /// <remarks>
     /// It behaves like production — real SQL Server, real authentication, no developer conveniences —
-    /// but keeps the transport selector and the benchmark endpoints enabled.
+    /// but seeds the sample item bank and keeps Swagger UI enabled.
     /// </remarks>
     public const string Benchmark = "Benchmark";
 }

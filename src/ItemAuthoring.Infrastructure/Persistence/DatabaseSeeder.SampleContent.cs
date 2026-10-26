@@ -6,12 +6,12 @@ using Microsoft.Extensions.Logging;
 namespace ItemAuthoring.Infrastructure.Persistence;
 
 /// <content>
-/// The authored sample item bank used for demonstration and for the benchmark harness.
+/// The authored sample item bank used for demonstration.
 /// </content>
 /// <remarks>
 /// The questions are written out rather than generated, so every item carries a real stem, real
 /// answers and the category it actually belongs to. Because the catalogue is fixed, a REST run and a
-/// GraphQL run measure the same data and the comparison stays reproducible across machines.
+/// GraphQL run see the same data and the comparison stays reproducible across machines.
 /// </remarks>
 public sealed partial class DatabaseSeeder
 {
@@ -604,8 +604,8 @@ public sealed partial class DatabaseSeeder
 
         for (var index = 0; index < _options.SampleItemCount; index++)
         {
-            // A bank larger than the catalogue repeats it, which is what the benchmark run needs:
-            // volume without inventing questions nobody wrote.
+            // A bank larger than the catalogue repeats it: volume without inventing questions nobody
+            // wrote.
             var question = Questions[index % Questions.Length];
             var item = CreateItem(question, categories[(question.Subject, question.Topic)], author.Id);
             item.ReplaceTags(question.Tags.Select(tag => tags[tag]).ToList());

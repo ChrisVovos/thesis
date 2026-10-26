@@ -12,6 +12,4 @@ export interface Environment {
   readonly restBaseUrl: string;
   /** The path of the GraphQL surface. */
   readonly graphqlUrl: string;
-  /** Whether the client records its own latency and payload measurements. */
-  readonly collectMetrics: boolean;
 }

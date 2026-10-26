@@ -1,5 +1,4 @@
 using Anthropic;
-using ItemAuthoring.Application.Abstractions.Diagnostics;
 using ItemAuthoring.Application.Abstractions.Events;
 using ItemAuthoring.Application.Abstractions.Marking;
 using ItemAuthoring.Application.Abstractions.Persistence;
@@ -49,18 +48,14 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddOptionsWithValidation<AnthropicOptions>(configuration, AnthropicOptions.SectionName);
 
         services.AddSingleton<IClock, SystemClock>();
-        services.AddScoped<IDatabaseCommandCounter, DatabaseCommandCounter>();
         services.AddScoped<AuditableEntityInterceptor>();
-        services.AddScoped<CommandCountingInterceptor>();
 
         services.AddDbContext<ApplicationDbContext>((provider, builder) => builder
             .UseSqlServer(connectionString, sqlServer => sqlServer
                 .EnableRetryOnFailure(maxRetryCount: 3, TimeSpan.FromSeconds(5), null)
                 .MigrationsHistoryTable("__EFMigrationsHistory", "authoring"))
             .UseValueObjectMemberTranslation()
-            .AddInterceptors(
-                provider.GetRequiredService<AuditableEntityInterceptor>(),
-                provider.GetRequiredService<CommandCountingInterceptor>()));
+            .AddInterceptors(provider.GetRequiredService<AuditableEntityInterceptor>()));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAsyncQueryExecutor, EntityFrameworkQueryExecutor>();

@@ -6,5 +6,4 @@ export const environment: Environment = {
   showTransportSelector: true,
   restBaseUrl: '/api/v1',
   graphqlUrl: '/graphql',
-  collectMetrics: true,
 };

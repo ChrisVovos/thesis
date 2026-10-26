@@ -38,7 +38,7 @@ export class TransportService {
       // A browser with storage disabled still works; the choice simply does not survive a reload.
     }
 
-    // Recorded so a benchmark run can be reconstructed from the console transcript alone.
+    // Recorded so a transport switch can be found in the console transcript.
     console.info('[transport] switched', { from: previous, to: transport, at: new Date().toISOString() });
   }
 

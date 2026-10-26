@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { map, type Observable } from 'rxjs';
-import { MetricsCollector } from '../../core/metrics/metrics-collector';
 import type {
   Category,
   DifficultyLevel,
@@ -18,7 +17,6 @@ import type {
 } from '../../shared/models/item.models';
 import { toPagedResult, type PagedResult } from '../../shared/models/paging.models';
 import { ItemsGateway, TaxonomyGateway } from '../gateways/items.gateway';
-import { measured } from '../measurement';
 import { fromGraphQlEnum, toGraphQlEnum, toGraphQlEnums } from './enum-mapping';
 import { runMutation, runQuery } from './graphql-execution';
 import {
@@ -85,7 +83,6 @@ const TRANSITION_DOCUMENTS = {
 @Injectable({ providedIn: 'root' })
 export class GraphQlItemsGateway extends ItemsGateway {
   private readonly apollo = inject(Apollo);
-  private readonly metrics = inject(MetricsCollector);
 
   /** @inheritdoc */
   override search(query: ItemQuery): Observable<PagedResult<ItemSummary>> {
@@ -103,93 +100,79 @@ export class GraphQlItemsGateway extends ItemsGateway {
       authorId: query.authorId ?? null,
     };
 
-    return measured(this.metrics, 'graphql', 'items.search', 1, () =>
-      runQuery<{ searchItems: RawPage<RawItemSummary> }, PagedResult<ItemSummary>>(
-        this.apollo,
-        SEARCH_ITEMS,
-        (data) =>
-          toPagedResult(
-            data.searchItems.items.map(GraphQlItemsGateway.toSummary),
-            data.searchItems.totalCount,
-            data.searchItems.page,
-            data.searchItems.pageSize,
-          ),
-        { criteria },
-      ),
+    return runQuery<{ searchItems: RawPage<RawItemSummary> }, PagedResult<ItemSummary>>(
+      this.apollo,
+      SEARCH_ITEMS,
+      (data) =>
+        toPagedResult(
+          data.searchItems.items.map(GraphQlItemsGateway.toSummary),
+          data.searchItems.totalCount,
+          data.searchItems.page,
+          data.searchItems.pageSize,
+        ),
+      { criteria },
     );
   }
 
   /** @inheritdoc */
   override getById(id: string): Observable<ItemDetail> {
-    return measured(this.metrics, 'graphql', 'items.getById', 1, () =>
-      runQuery<{ itemById: RawItemDetail }, ItemDetail>(
-        this.apollo,
-        ITEM_BY_ID,
-        (data) => ({
-          summary: GraphQlItemsGateway.toSummary(data.itemById.summary),
-          options: data.itemById.options,
-          rubricGuidance: data.itemById.rubricGuidance,
-          rubricMinimumWords: data.itemById.rubricMinimumWords,
-          rubricMaximumWords: data.itemById.rubricMaximumWords,
-          sampleAnswer: data.itemById.sampleAnswer,
-          versions: data.itemById.versions.map(GraphQlItemsGateway.toVersion),
-        }),
-        { id },
-      ),
+    return runQuery<{ itemById: RawItemDetail }, ItemDetail>(
+      this.apollo,
+      ITEM_BY_ID,
+      (data) => ({
+        summary: GraphQlItemsGateway.toSummary(data.itemById.summary),
+        options: data.itemById.options,
+        rubricGuidance: data.itemById.rubricGuidance,
+        rubricMinimumWords: data.itemById.rubricMinimumWords,
+        rubricMaximumWords: data.itemById.rubricMaximumWords,
+        sampleAnswer: data.itemById.sampleAnswer,
+        versions: data.itemById.versions.map(GraphQlItemsGateway.toVersion),
+      }),
+      { id },
     );
   }
 
   /** @inheritdoc */
   override getVersions(id: string): Observable<readonly ItemVersion[]> {
-    return measured(this.metrics, 'graphql', 'items.getVersions', 1, () =>
-      runQuery<{ itemVersions: readonly RawItemVersion[] }, readonly ItemVersion[]>(
-        this.apollo,
-        ITEM_VERSIONS,
-        (data) => data.itemVersions.map(GraphQlItemsGateway.toVersion),
-        { itemId: id },
-      ),
+    return runQuery<{ itemVersions: readonly RawItemVersion[] }, readonly ItemVersion[]>(
+      this.apollo,
+      ITEM_VERSIONS,
+      (data) => data.itemVersions.map(GraphQlItemsGateway.toVersion),
+      { itemId: id },
     );
   }
 
   /** @inheritdoc */
   override create(draft: ItemDraft): Observable<string> {
-    return measured(this.metrics, 'graphql', 'items.create', 1, () =>
-      runMutation<{ createItem: string }, string>(
-        this.apollo,
-        CREATE_ITEM,
-        (data) => data.createItem,
-        { input: GraphQlItemsGateway.toInput(draft) },
-      ),
+    return runMutation<{ createItem: string }, string>(
+      this.apollo,
+      CREATE_ITEM,
+      (data) => data.createItem,
+      { input: GraphQlItemsGateway.toInput(draft) },
     );
   }
 
   /** @inheritdoc */
   override update(id: string, draft: ItemDraft): Observable<void> {
-    return measured(this.metrics, 'graphql', 'items.update', 1, () =>
-      runMutation<{ updateItem: boolean }, void>(this.apollo, UPDATE_ITEM, () => undefined, {
-        input: { itemId: id, ...GraphQlItemsGateway.toInput(draft, false) },
-      }),
-    );
+    return runMutation<{ updateItem: boolean }, void>(this.apollo, UPDATE_ITEM, () => undefined, {
+      input: { itemId: id, ...GraphQlItemsGateway.toInput(draft, false) },
+    });
   }
 
   /** @inheritdoc */
   override remove(id: string): Observable<void> {
-    return measured(this.metrics, 'graphql', 'items.delete', 1, () =>
-      runMutation<{ deleteItem: boolean }, void>(this.apollo, DELETE_ITEM, () => undefined, {
-        itemId: id,
-      }),
-    );
+    return runMutation<{ deleteItem: boolean }, void>(this.apollo, DELETE_ITEM, () => undefined, {
+      itemId: id,
+    });
   }
 
   /** @inheritdoc */
   override transition(id: string, transition: ItemTransition): Observable<void> {
-    return measured(this.metrics, 'graphql', `items.${transition}`, 1, () =>
-      runMutation<Record<string, boolean>, void>(
-        this.apollo,
-        TRANSITION_DOCUMENTS[transition],
-        () => undefined,
-        { itemId: id },
-      ),
+    return runMutation<Record<string, boolean>, void>(
+      this.apollo,
+      TRANSITION_DOCUMENTS[transition],
+      () => undefined,
+      { itemId: id },
     );
   }
 
@@ -235,35 +218,28 @@ export class GraphQlItemsGateway extends ItemsGateway {
 @Injectable({ providedIn: 'root' })
 export class GraphQlTaxonomyGateway extends TaxonomyGateway {
   private readonly apollo = inject(Apollo);
-  private readonly metrics = inject(MetricsCollector);
 
   /** @inheritdoc */
   override categories(): Observable<readonly Category[]> {
-    return measured(this.metrics, 'graphql', 'taxonomy.categories', 1, () =>
-      runQuery<{ categories: readonly Category[] }, readonly Category[]>(
-        this.apollo,
-        CATEGORIES,
-        (data) => data.categories,
-      ),
+    return runQuery<{ categories: readonly Category[] }, readonly Category[]>(
+      this.apollo,
+      CATEGORIES,
+      (data) => data.categories,
     );
   }
 
   /** @inheritdoc */
   override tags(): Observable<readonly Tag[]> {
-    return measured(this.metrics, 'graphql', 'taxonomy.tags', 1, () =>
-      runQuery<{ tags: readonly Tag[] }, readonly Tag[]>(this.apollo, TAGS, (data) => data.tags),
-    );
+    return runQuery<{ tags: readonly Tag[] }, readonly Tag[]>(this.apollo, TAGS, (data) => data.tags);
   }
 
   /** @inheritdoc */
   override createTag(name: string): Observable<string> {
-    return measured(this.metrics, 'graphql', 'taxonomy.createTag', 1, () =>
-      runMutation<{ createTag: string }, string>(
-        this.apollo,
-        CREATE_TAG,
-        (data) => data.createTag,
-        { name },
-      ).pipe(map((id) => id)),
-    );
+    return runMutation<{ createTag: string }, string>(
+      this.apollo,
+      CREATE_TAG,
+      (data) => data.createTag,
+      { name },
+    ).pipe(map((id) => id));
   }
 }

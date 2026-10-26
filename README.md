@@ -20,7 +20,6 @@ API styles methodologically valid rather than anecdotal.
 - [Design decisions and their trade-offs](#design-decisions-and-their-trade-offs)
 - [The two API surfaces](#the-two-api-surfaces)
 - [Switching transports in the client](#switching-transports-in-the-client)
-- [Measuring the two surfaces](#measuring-the-two-surfaces)
 - [AI marking of essays](#ai-marking-of-essays)
 - [Security](#security)
 - [Testing](#testing)
@@ -139,8 +138,8 @@ tests/
   ItemAuthoring.Application.Tests/   handlers, pipeline behaviours, query composition
   ItemAuthoring.Integration.Tests/   the real pipeline against real SQL Server (Testcontainers)
 client/
-  src/app/core/          guards, interceptors, auth, transport selection, error normalization, metrics
-  src/app/features/      items, exams, administration, auth, benchmark — lazy loaded standalone routes
+  src/app/core/          guards, interceptors, auth, transport selection, error normalization
+  src/app/features/      items, exams, administration, auth — lazy loaded standalone routes
   src/app/shared/        dumb components and the view models the gateway contract owns
   src/app/data-access/
     gateways/            the transport-agnostic contract
@@ -269,43 +268,9 @@ Screens include the active transport in the parameters of their `rxResource`, so
 re-runs the current view over the other surface. The Apollo cache is cleared on every switch, so a
 GraphQL run is never served data a REST run put in memory.
 
-The selector is rendered **once**, in the shell toolbar. It is visible in development and in the
-`Benchmark` environment, and hidden in production — where the transport is pinned to
-`environment.defaultTransport` so the experiment tooling cannot leak into a real deployment.
-
----
-
-## Measuring the two surfaces
-
-Both ends are instrumented.
-
-**Server side.** `RequestMetricsMiddleware` sits outside routing and records, per request: the
-transport, the logical operation, the status code, the wall-clock duration, the uncompressed response
-size and — the figure a client cannot observe — the number of database round trips the request caused.
-
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /api/v1/benchmark/measurements` | every retained measurement, as JSON |
-| `GET /api/v1/benchmark/measurements.csv` | the same, as CSV |
-| `GET /api/v1/benchmark/summary` | median, 95th percentile, mean payload and mean statement count per transport and operation |
-| `DELETE /api/v1/benchmark/measurements` | start a run from a clean slate |
-
-A GraphQL request always arrives as `POST /graphql`, so the client names the logical operation in the
-`X-Benchmark-Operation` header; without it the server could not tell "load the item list" from "load
-one item".
-
-**Client side.** `MetricsCollector` records duration, request count and payload size at the *gateway*
-boundary — deliberately, because that is where transport specific work such as response reshaping
-begins and ends. Mapping cost therefore lands on the transport that incurs it. The **Benchmark**
-screen drives the same gateway calls once per transport and exports the results as CSV.
-
-To run a measurement session:
-
-```powershell
-Copy-Item .env.example .env      # fill in the blanks; keep API_ENVIRONMENT=Benchmark
-docker compose up --build
-# open http://localhost:8080/benchmark, set the iteration count, press Run, export the CSV
-```
+The selector is rendered **once**, in the shell toolbar. It is visible in development and hidden in
+production — where the transport is pinned to `environment.defaultTransport` so the experiment tooling
+cannot leak into a real deployment.
 
 ---
 

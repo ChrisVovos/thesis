@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { TransportService } from './transport.service';
 
 // The default environment is the production one, which deliberately pins the transport and ignores
-// storage. These tests are about the behaviour a developer and the benchmark build see, so the
-// environment is replaced with the non-production settings.
+// storage. These tests are about the behaviour a developer sees, so the environment is replaced with
+// the non-production settings.
 jest.mock('../../../environments/environment', () => ({
   environment: {
     production: false,
@@ -11,7 +11,6 @@ jest.mock('../../../environments/environment', () => ({
     showTransportSelector: true,
     restBaseUrl: '/api/v1',
     graphqlUrl: '/graphql',
-    collectMetrics: true,
   },
 }));
 
@@ -64,7 +63,7 @@ describe('TransportService', () => {
     info.mockRestore();
   });
 
-  it('records every change so a benchmark run is traceable', () => {
+  it('records every change so a transport switch is traceable', () => {
     const service = create();
     const info = jest.spyOn(console, 'info').mockImplementation(() => undefined);
 

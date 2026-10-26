@@ -45,12 +45,6 @@ export const routes: Routes = [
         loadChildren: () => import('./features/admin/admin.routes').then((m) => m.adminRoutes),
       },
       {
-        path: 'benchmark',
-        loadComponent: () =>
-          import('./features/benchmark/benchmark.page').then((m) => m.BenchmarkPage),
-        title: 'Benchmark',
-      },
-      {
         path: 'forbidden',
         loadComponent: () => import('./features/errors/forbidden.page').then((m) => m.ForbiddenPage),
         title: 'Not permitted',

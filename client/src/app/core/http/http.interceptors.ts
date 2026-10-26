@@ -13,9 +13,6 @@ import { BusyService } from '../notifications/notification.service';
 /** The header carrying the correlation identifier shared with the server. */
 export const CORRELATION_HEADER = 'X-Correlation-Id';
 
-/** The header a client sets to name the logical operation it is performing. */
-export const OPERATION_HEADER = 'X-Benchmark-Operation';
-
 /**
  * Attaches the bearer token and transparently renews it once when the server says it expired.
  *

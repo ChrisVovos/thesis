@@ -12,8 +12,7 @@ namespace ItemAuthoring.Api.GraphQL;
 /// </summary>
 /// <remarks>
 /// These fields are the reason GraphQL can answer "give me the items and, for each, its category and
-/// its options" in a bounded number of statements. Every one of them resolves through a data loader,
-/// which is what the <c>databaseCommands</c> figure in the benchmark output demonstrates.
+/// its options" in a bounded number of statements. Every one of them resolves through a data loader.
 /// </remarks>
 [ExtendObjectType<ItemSummaryDto>]
 public sealed class ItemSummaryTypeExtensions

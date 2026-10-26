@@ -6,10 +6,10 @@ import { normalizeGraphQlErrors } from '../../core/errors/error-normalizer';
 /**
  * Runs a query and unwraps its payload, converting any reported error into an {@link AppError}.
  *
- * Queries are executed `network-only`. Apollo's normalized cache would otherwise answer the second
- * and later runs of a benchmark from memory, and a comparison in which one transport serves requests
- * from RAM and the other from the network measures nothing useful. The cache remains available for
- * ordinary use; it is simply bypassed on the path the study exercises.
+ * Queries are executed `network-only`. Apollo's normalized cache would otherwise answer a repeated
+ * query from memory, and a comparison in which one transport serves requests from RAM and the other
+ * from the network shows nothing useful. The cache remains available for ordinary use; it is simply
+ * bypassed on the path the study exercises.
  *
  * @param apollo The Apollo client.
  * @param document The operation to run.

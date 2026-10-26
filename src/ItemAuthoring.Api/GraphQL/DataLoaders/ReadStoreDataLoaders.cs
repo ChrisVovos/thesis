@@ -13,8 +13,8 @@ namespace ItemAuthoring.Api.GraphQL.DataLoaders;
 /// <remarks>
 /// Without a data loader, a query that selects the category of fifty items issues fifty statements —
 /// the N+1 problem that is the standard objection to GraphQL. Every collection navigation exposed by
-/// this schema is therefore resolved through a loader, and the effect is visible in the
-/// <c>databaseCommands</c> column of the benchmark output.
+/// this schema is therefore resolved through a loader, so a list query costs a bounded number of
+/// statements rather than one per row.
 /// </remarks>
 /// <param name="readStore">The read side of the taxonomy.</param>
 /// <param name="batchScheduler">The scheduler supplied by the execution engine.</param>

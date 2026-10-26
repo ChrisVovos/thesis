@@ -4,8 +4,8 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { TransportService } from '../../../core/transport/transport.service';
 import { TransportSelector } from './transport-selector';
 
-// The selector is hidden in production builds, so the tests run against the settings a developer and
-// the benchmark build see.
+// The selector is hidden in production builds, so the tests run against the settings a developer
+// sees.
 jest.mock('../../../../environments/environment', () => ({
   environment: {
     production: false,
@@ -13,7 +13,6 @@ jest.mock('../../../../environments/environment', () => ({
     showTransportSelector: true,
     restBaseUrl: '/api/v1',
     graphqlUrl: '/graphql',
-    collectMetrics: true,
   },
 }));
 

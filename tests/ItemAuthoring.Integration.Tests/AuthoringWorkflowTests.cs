@@ -187,36 +187,6 @@ public sealed class AuthoringWorkflowTests(ApiFixture fixture)
         problem!.Code.ShouldBe("exam.item_not_published");
     }
 
-    [RequiresDockerFact]
-    public async Task A_graphql_list_query_resolves_navigations_without_an_n_plus_one()
-    {
-        var client = await ApiClient.SignInAsAdministratorAsync(fixture);
-        await client.Http.DeleteAsync(new Uri("/api/v1/benchmark/measurements", UriKind.Relative));
-
-        var response = await ApiClient.GraphQlAsync(
-            client.Http,
-            """
-            query {
-              items(first: 20) {
-                nodes { id stem category { id name } options { text isCorrect } }
-              }
-            }
-            """);
-
-        response.HasErrors.ShouldBeFalse();
-        response.Data.GetProperty("items").GetProperty("nodes").GetArrayLength().ShouldBeGreaterThan(0);
-
-        var measurements = await client.Http.GetFromJsonAsync<IReadOnlyList<MeasurementResponse>>(
-            "/api/v1/benchmark/measurements",
-            ApiClient.Json);
-
-        var graphqlCall = measurements!.Last(measurement => measurement.Transport == "graphql");
-
-        // One statement for the page, one per batched navigation. Without data loaders this would
-        // grow with the number of nodes returned.
-        graphqlCall.DatabaseCommands.ShouldBeLessThanOrEqualTo(5);
-    }
-
     private static async Task<Guid> FirstCategoryIdAsync(HttpClient client)
     {
         var categories = await client.GetFromJsonAsync<IReadOnlyList<CategoryResponse>>(
@@ -260,10 +230,4 @@ public sealed class AuthoringWorkflowTests(ApiFixture fixture)
         IReadOnlyList<string> CompositionViolations);
 
     private sealed record ProblemResponse(string Code, string Title, string Detail, int Status);
-
-    private sealed record MeasurementResponse(
-        string Transport,
-        string Operation,
-        int DatabaseCommands,
-        long ResponseBytes);
 }

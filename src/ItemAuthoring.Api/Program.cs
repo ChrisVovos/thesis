@@ -2,7 +2,6 @@ using System.Text.Json.Serialization;
 using Asp.Versioning.ApiExplorer;
 using ItemAuthoring.Api;
 using ItemAuthoring.Api.Common;
-using ItemAuthoring.Api.Diagnostics;
 using ItemAuthoring.Api.GraphQL;
 using ItemAuthoring.Api.Rest;
 using ItemAuthoring.Api.Security;
@@ -26,7 +25,6 @@ builder.Services.AddApplicationRateLimiting();
 builder.Services.AddOpenApiDocumentation();
 builder.Services.AddGraphQlApi(builder.Environment);
 
-builder.Services.AddSingleton<RequestMetricsStore>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
@@ -62,7 +60,6 @@ if (ApiContractExporter.GetOutputDirectory(args) is { } contractDirectory)
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseMiddleware<RequestMetricsMiddleware>();
 app.UseResponseCompression();
 
 if (!app.Environment.IsDevelopment())

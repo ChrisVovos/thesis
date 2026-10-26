@@ -5,8 +5,7 @@ namespace ItemAuthoring.Api.Common;
 /// </summary>
 /// <remarks>
 /// The same middleware runs in front of both API surfaces, so a REST call and a GraphQL call made by
-/// the same client session can be joined in the logs, and a benchmark run can be reconstructed from
-/// the server side alone.
+/// the same client session can be joined in the logs.
 /// </remarks>
 /// <param name="next">The next middleware in the pipeline.</param>
 public sealed class CorrelationIdMiddleware(RequestDelegate next)

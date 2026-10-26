@@ -17,7 +17,7 @@ class StubTransportService {
 }
 
 /**
- * Pins down the reactive refetch rule that the whole benchmark depends on.
+ * Pins down the reactive refetch rule that the transport comparison depends on.
  *
  * Every data-loading screen includes the active transport in the parameters of its resource. Without
  * that, flipping the toolbar selector would change which gateway *future* calls use but leave the

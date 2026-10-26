@@ -162,8 +162,6 @@ Both surfaces are first-class and must reach feature parity:
 - Query complexity/depth limits and persisted queries as a production safeguard
 - Banana Cake Pop / IDE enabled in development only
 
-Both surfaces must be instrumented (request duration, payload size, resolved SQL query count) so a later comparison can be made from real measurements rather than assertions.
-
 ### Consuming Both Surfaces From One Angular Application
 
 The Angular client must be able to run its **entire feature set** against either transport, switched at runtime, without changing a single component. This is what makes the comparison methodologically valid: identical UI, identical user actions, only the transport differs.
@@ -175,8 +173,7 @@ Implement it as follows:
 3. **Select at runtime.** A `TransportService` holds the active transport as a signal, persisted to `localStorage` and seeded from `environment.defaultTransport`. Register each gateway with a factory provider that resolves the concrete implementation from that service. Components inject only the abstract class — this is the Dependency Inversion Principle doing the real work, and the entire comparison rests on it.
 4. **Expose the switch.** A transport selector in the app shell toolbar flips REST ↔ GraphQL live, so the same screen can be exercised both ways within one session. Its full specification is below.
 5. **Share cross-cutting concerns.** One auth token store; a `JwtInterceptor` for REST and an Apollo `authLink` for GraphQL, both reading that store; one correlation-ID mechanism; one error normalizer that converts `ProblemDetails` and GraphQL error extensions into the same `AppError` shape before it reaches the UI.
-6. **Measure at the boundary.** A shared `MetricsCollector` records, per logical operation: request count, wall-clock duration, and uncompressed and compressed payload size — recorded in the interceptor and Apollo link respectively, tagged with the active transport, and exportable as CSV/JSON for later analysis.
-7. **Test both.** Every gateway contract gets one shared test suite executed twice, once per implementation, asserting identical outputs for identical inputs. Playwright end-to-end suites run the full journey under both transports.
+6. **Test both.** Every gateway contract gets one shared test suite executed twice, once per implementation, asserting identical outputs for identical inputs. Playwright end-to-end suites run the full journey under both transports.
 
 Do not duplicate feature components, routes, or forms per transport. Duplication anywhere above the gateway layer invalidates the comparison and will be treated as a defect.
 
@@ -189,7 +186,7 @@ The switch that decides whether a call such as `getById` goes to REST or GraphQL
 - Declares `export type ApiTransport = 'rest' | 'graphql';`
 - Exposes `readonly active: Signal<ApiTransport>` backed by a private `WritableSignal`, plus a `use(transport: ApiTransport): void` method. Never expose the writable signal directly.
 - Initial value resolution order: `localStorage['api-transport']` if it holds a valid `ApiTransport` → otherwise `environment.defaultTransport` → otherwise `'rest'`. Reject and discard any other stored value rather than trusting it.
-- `use()` writes through to `localStorage` so the choice survives a reload, and emits a structured console/telemetry entry recording the change so benchmark runs are traceable.
+- `use()` writes through to `localStorage` so the choice survives a reload, and emits a structured console/telemetry entry recording the change so a transport switch is traceable.
 - Provided in root. It is the only writable owner of the active transport in the entire application.
 
 **`TransportSelectorComponent`** — `src/app/shared/components/transport-selector/`
@@ -203,7 +200,7 @@ The switch that decides whether a call such as `getById` goes to REST or GraphQL
 **Placement and visibility**
 
 - Rendered once in the shell toolbar component, next to the user menu — never inside a feature component, and never more than once.
-- Visible in `development` and in the dedicated `benchmark` environment. In `production` it is hidden and the transport is pinned to `environment.defaultTransport`, so the experiment tooling cannot leak into a real deployment.
+- Visible in `development`. In `production` it is hidden and the transport is pinned to `environment.defaultTransport`, so the experiment tooling cannot leak into a real deployment.
 
 **Reactive refetch**
 
@@ -248,8 +245,7 @@ The switch that decides whether a call such as `getById` goes to REST or GraphQL
 10. Item authoring UI: list with search/filter/sort/pagination, editors for all four item types, preview
 11. Exam builder UI: composition, reorder with CDK drag-drop, preview
 12. Administration UI: users, roles
-13. Instrumentation and benchmark harness capturing response time, payload size, and request counts for both surfaces
-14. Containerization, environment configuration, CI pipeline
+13. Containerization, environment configuration, CI pipeline
 
 ## Hard Rules
 

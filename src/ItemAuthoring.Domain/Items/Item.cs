@@ -15,9 +15,9 @@ namespace ItemAuthoring.Domain.Items;
 /// </para>
 /// <para>
 /// The hierarchy is persisted table-per-hierarchy. The subtypes differ by a handful of nullable
-/// columns, every query in the application is polymorphic ("search all items"), and the benchmark
-/// comparison between REST and GraphQL is only meaningful if both surfaces execute the same simple
-/// single-table SQL rather than a union over four joined tables.
+/// columns, every query in the application is polymorphic ("search all items"), and the comparison
+/// between REST and GraphQL is only meaningful if both surfaces execute the same simple single-table
+/// SQL rather than a union over four joined tables.
 /// </para>
 /// </remarks>
 public abstract partial class Item : AggregateRoot<ItemId>, ISoftDeletable

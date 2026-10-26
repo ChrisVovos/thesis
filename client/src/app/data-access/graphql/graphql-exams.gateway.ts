@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import type { Observable } from 'rxjs';
-import { MetricsCollector } from '../../core/metrics/metrics-collector';
 import type {
   ExamDetail,
   ExamDraft,
@@ -15,7 +14,6 @@ import type {
 import type { DifficultyLevel, ItemStatus, ItemType } from '../../shared/models/item.models';
 import { toPagedResult, type PagedResult } from '../../shared/models/paging.models';
 import { ExamsGateway } from '../gateways/exams.gateway';
-import { measured } from '../measurement';
 import { fromGraphQlEnum, toGraphQlEnums } from './enum-mapping';
 import { runMutation, runQuery } from './graphql-execution';
 import {
@@ -84,7 +82,6 @@ const TRANSITION_DOCUMENTS = {
 @Injectable({ providedIn: 'root' })
 export class GraphQlExamsGateway extends ExamsGateway {
   private readonly apollo = inject(Apollo);
-  private readonly metrics = inject(MetricsCollector);
 
   /** @inheritdoc */
   override search(query: ExamQuery): Observable<PagedResult<ExamSummary>> {
@@ -98,115 +95,101 @@ export class GraphQlExamsGateway extends ExamsGateway {
       ownerId: query.ownerId ?? null,
     };
 
-    return measured(this.metrics, 'graphql', 'exams.search', 1, () =>
-      runQuery<{ searchExams: RawPage<RawExamSummary> }, PagedResult<ExamSummary>>(
-        this.apollo,
-        SEARCH_EXAMS,
-        (data) =>
-          toPagedResult(
-            data.searchExams.items.map(GraphQlExamsGateway.toSummary),
-            data.searchExams.totalCount,
-            data.searchExams.page,
-            data.searchExams.pageSize,
-          ),
-        { criteria },
-      ),
+    return runQuery<{ searchExams: RawPage<RawExamSummary> }, PagedResult<ExamSummary>>(
+      this.apollo,
+      SEARCH_EXAMS,
+      (data) =>
+        toPagedResult(
+          data.searchExams.items.map(GraphQlExamsGateway.toSummary),
+          data.searchExams.totalCount,
+          data.searchExams.page,
+          data.searchExams.pageSize,
+        ),
+      { criteria },
     );
   }
 
   /** @inheritdoc */
   override getById(id: string): Observable<ExamDetail> {
-    return measured(this.metrics, 'graphql', 'exams.getById', 1, () =>
-      runQuery<{ examById: RawExamDetail }, ExamDetail>(
-        this.apollo,
-        EXAM_BY_ID,
-        (data) => ({
-          summary: GraphQlExamsGateway.toSummary(data.examById.summary),
-          compositionViolations: data.examById.compositionViolations,
-          sections: data.examById.sections.map((section) => ({
-            ...section,
-            items: section.items.map((placement) => ({
-              id: placement.id,
-              itemId: placement.itemId,
-              position: placement.position,
-              scoreOverride: placement.scoreOverride,
-              effectiveScore: placement.effectiveScore,
-              item: placement.item
-                ? {
-                    id: placement.item.id,
-                    stem: placement.item.stem,
-                    type: fromGraphQlEnum<ItemType>(placement.item.type),
-                    status: fromGraphQlEnum<ItemStatus>(placement.item.status),
-                    difficulty: fromGraphQlEnum<DifficultyLevel>(placement.item.difficulty),
-                    maximumScore: placement.item.maximumScore,
-                    categoryId: '',
-                    categoryName: placement.item.categoryName,
-                    authorId: '',
-                    authorName: '',
-                    versionNumber: 0,
-                    createdAtUtc: '',
-                    tags: [],
-                  }
-                : null,
-            })),
+    return runQuery<{ examById: RawExamDetail }, ExamDetail>(
+      this.apollo,
+      EXAM_BY_ID,
+      (data) => ({
+        summary: GraphQlExamsGateway.toSummary(data.examById.summary),
+        compositionViolations: data.examById.compositionViolations,
+        sections: data.examById.sections.map((section) => ({
+          ...section,
+          items: section.items.map((placement) => ({
+            id: placement.id,
+            itemId: placement.itemId,
+            position: placement.position,
+            scoreOverride: placement.scoreOverride,
+            effectiveScore: placement.effectiveScore,
+            item: placement.item
+              ? {
+                  id: placement.item.id,
+                  stem: placement.item.stem,
+                  type: fromGraphQlEnum<ItemType>(placement.item.type),
+                  status: fromGraphQlEnum<ItemStatus>(placement.item.status),
+                  difficulty: fromGraphQlEnum<DifficultyLevel>(placement.item.difficulty),
+                  maximumScore: placement.item.maximumScore,
+                  categoryId: '',
+                  categoryName: placement.item.categoryName,
+                  authorId: '',
+                  authorName: '',
+                  versionNumber: 0,
+                  createdAtUtc: '',
+                  tags: [],
+                }
+              : null,
           })),
-        }),
-        { id },
-      ),
+        })),
+      }),
+      { id },
     );
   }
 
   /** @inheritdoc */
   override create(draft: ExamDraft): Observable<string> {
-    return measured(this.metrics, 'graphql', 'exams.create', 1, () =>
-      runMutation<{ createExam: string }, string>(
-        this.apollo,
-        CREATE_EXAM,
-        (data) => data.createExam,
-        { input: GraphQlExamsGateway.toExamInput(draft) },
-      ),
+    return runMutation<{ createExam: string }, string>(
+      this.apollo,
+      CREATE_EXAM,
+      (data) => data.createExam,
+      { input: GraphQlExamsGateway.toExamInput(draft) },
     );
   }
 
   /** @inheritdoc */
   override update(id: string, draft: ExamDraft): Observable<void> {
-    return measured(this.metrics, 'graphql', 'exams.update', 1, () =>
-      runMutation<{ updateExam: boolean }, void>(this.apollo, UPDATE_EXAM, () => undefined, {
-        input: { examId: id, ...GraphQlExamsGateway.toExamInput(draft) },
-      }),
-    );
+    return runMutation<{ updateExam: boolean }, void>(this.apollo, UPDATE_EXAM, () => undefined, {
+      input: { examId: id, ...GraphQlExamsGateway.toExamInput(draft) },
+    });
   }
 
   /** @inheritdoc */
   override remove(id: string): Observable<void> {
-    return measured(this.metrics, 'graphql', 'exams.delete', 1, () =>
-      runMutation<{ deleteExam: boolean }, void>(this.apollo, DELETE_EXAM, () => undefined, {
-        examId: id,
-      }),
-    );
+    return runMutation<{ deleteExam: boolean }, void>(this.apollo, DELETE_EXAM, () => undefined, {
+      examId: id,
+    });
   }
 
   /** @inheritdoc */
   override transition(id: string, transition: ExamTransition): Observable<void> {
-    return measured(this.metrics, 'graphql', `exams.${transition}`, 1, () =>
-      runMutation<Record<string, boolean>, void>(
-        this.apollo,
-        TRANSITION_DOCUMENTS[transition],
-        () => undefined,
-        { examId: id },
-      ),
+    return runMutation<Record<string, boolean>, void>(
+      this.apollo,
+      TRANSITION_DOCUMENTS[transition],
+      () => undefined,
+      { examId: id },
     );
   }
 
   /** @inheritdoc */
   override addSection(examId: string, draft: ExamSectionDraft): Observable<string> {
-    return measured(this.metrics, 'graphql', 'exams.addSection', 1, () =>
-      runMutation<{ addExamSection: string }, string>(
-        this.apollo,
-        ADD_EXAM_SECTION,
-        (data) => data.addExamSection,
-        { input: { examId, title: draft.title, instructions: draft.instructions ?? null } },
-      ),
+    return runMutation<{ addExamSection: string }, string>(
+      this.apollo,
+      ADD_EXAM_SECTION,
+      (data) => data.addExamSection,
+      { input: { examId, title: draft.title, instructions: draft.instructions ?? null } },
     );
   }
 
@@ -216,44 +199,38 @@ export class GraphQlExamsGateway extends ExamsGateway {
     sectionId: string,
     draft: ExamSectionDraft,
   ): Observable<void> {
-    return measured(this.metrics, 'graphql', 'exams.updateSection', 1, () =>
-      runMutation<{ updateExamSection: boolean }, void>(
-        this.apollo,
-        UPDATE_EXAM_SECTION,
-        () => undefined,
-        {
-          input: {
-            examId,
-            sectionId,
-            title: draft.title,
-            instructions: draft.instructions ?? null,
-          },
+    return runMutation<{ updateExamSection: boolean }, void>(
+      this.apollo,
+      UPDATE_EXAM_SECTION,
+      () => undefined,
+      {
+        input: {
+          examId,
+          sectionId,
+          title: draft.title,
+          instructions: draft.instructions ?? null,
         },
-      ),
+      },
     );
   }
 
   /** @inheritdoc */
   override removeSection(examId: string, sectionId: string): Observable<void> {
-    return measured(this.metrics, 'graphql', 'exams.removeSection', 1, () =>
-      runMutation<{ removeExamSection: boolean }, void>(
-        this.apollo,
-        REMOVE_EXAM_SECTION,
-        () => undefined,
-        { input: { examId, sectionId } },
-      ),
+    return runMutation<{ removeExamSection: boolean }, void>(
+      this.apollo,
+      REMOVE_EXAM_SECTION,
+      () => undefined,
+      { input: { examId, sectionId } },
     );
   }
 
   /** @inheritdoc */
   override reorderSections(examId: string, orderedSectionIds: readonly string[]): Observable<void> {
-    return measured(this.metrics, 'graphql', 'exams.reorderSections', 1, () =>
-      runMutation<{ reorderExamSections: boolean }, void>(
-        this.apollo,
-        REORDER_EXAM_SECTIONS,
-        () => undefined,
-        { input: { examId, orderedSectionIds: [...orderedSectionIds] } },
-      ),
+    return runMutation<{ reorderExamSections: boolean }, void>(
+      this.apollo,
+      REORDER_EXAM_SECTIONS,
+      () => undefined,
+      { input: { examId, orderedSectionIds: [...orderedSectionIds] } },
     );
   }
 
@@ -264,25 +241,21 @@ export class GraphQlExamsGateway extends ExamsGateway {
     itemId: string,
     scoreOverride?: number | null,
   ): Observable<string> {
-    return measured(this.metrics, 'graphql', 'exams.addItem', 1, () =>
-      runMutation<{ addExamItem: string }, string>(
-        this.apollo,
-        ADD_EXAM_ITEM,
-        (data) => data.addExamItem,
-        { input: { examId, sectionId, itemId, scoreOverride: scoreOverride ?? null } },
-      ),
+    return runMutation<{ addExamItem: string }, string>(
+      this.apollo,
+      ADD_EXAM_ITEM,
+      (data) => data.addExamItem,
+      { input: { examId, sectionId, itemId, scoreOverride: scoreOverride ?? null } },
     );
   }
 
   /** @inheritdoc */
   override removeItem(examId: string, sectionId: string, examItemId: string): Observable<void> {
-    return measured(this.metrics, 'graphql', 'exams.removeItem', 1, () =>
-      runMutation<{ removeExamItem: boolean }, void>(
-        this.apollo,
-        REMOVE_EXAM_ITEM,
-        () => undefined,
-        { input: { examId, sectionId, examItemId } },
-      ),
+    return runMutation<{ removeExamItem: boolean }, void>(
+      this.apollo,
+      REMOVE_EXAM_ITEM,
+      () => undefined,
+      { input: { examId, sectionId, examItemId } },
     );
   }
 
@@ -292,13 +265,11 @@ export class GraphQlExamsGateway extends ExamsGateway {
     sectionId: string,
     orderedExamItemIds: readonly string[],
   ): Observable<void> {
-    return measured(this.metrics, 'graphql', 'exams.reorderItems', 1, () =>
-      runMutation<{ reorderExamItems: boolean }, void>(
-        this.apollo,
-        REORDER_EXAM_ITEMS,
-        () => undefined,
-        { input: { examId, sectionId, orderedExamItemIds: [...orderedExamItemIds] } },
-      ),
+    return runMutation<{ reorderExamItems: boolean }, void>(
+      this.apollo,
+      REORDER_EXAM_ITEMS,
+      () => undefined,
+      { input: { examId, sectionId, orderedExamItemIds: [...orderedExamItemIds] } },
     );
   }
 
