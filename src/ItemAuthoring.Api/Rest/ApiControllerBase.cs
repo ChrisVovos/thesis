@@ -53,14 +53,20 @@ public abstract class ApiControllerBase(ISender sender) : ControllerBase
 
     /// <summary>Translates a creation result into a <c>201 Created</c> response.</summary>
     /// <param name="result">The outcome of the use case.</param>
-    /// <param name="actionName">The action that reads the created resource.</param>
+    /// <param name="routeName">The name of the route that reads the created resource.</param>
     /// <param name="routeValues">The route values identifying the created resource.</param>
     /// <returns>The HTTP response.</returns>
-    protected IActionResult RespondCreated(Result<Guid> result, string actionName, object routeValues)
+    /// <remarks>
+    /// The target is addressed by route name rather than by action name. A created child resource
+    /// (an exam section, for example) is read by an action on a different controller, and
+    /// <c>CreatedAtAction</c> without an explicit controller name resolves the action against the
+    /// current controller, finds nothing, and fails while building the <c>Location</c> header.
+    /// </remarks>
+    protected IActionResult RespondCreated(Result<Guid> result, string routeName, object routeValues)
     {
         ArgumentNullException.ThrowIfNull(result);
         return result.IsSuccess
-            ? CreatedAtAction(actionName, routeValues, new CreatedResourceResponse(result.Value))
+            ? CreatedAtRoute(routeName, routeValues, new CreatedResourceResponse(result.Value))
             : Problem(result.Error);
     }
 
@@ -83,12 +89,15 @@ public abstract class ApiControllerBase(ISender sender) : ControllerBase
     /// <typeparam name="TValue">The type carried by a successful result.</typeparam>
     /// <param name="result">The outcome of the query.</param>
     /// <param name="versionToken">A value that changes whenever the representation changes.</param>
-    /// <param name="maxAge">How long a client may reuse the representation without revalidating.</param>
     /// <returns>The HTTP response.</returns>
+    /// <remarks>
+    /// The response is marked <c>no-cache</c>, which lets the browser keep a copy but obliges it to
+    /// revalidate on every read. A <c>max-age</c> would let it serve the old copy without asking, so
+    /// an editor that writes and then immediately re-reads would not see its own change.
+    /// </remarks>
     protected IActionResult RespondWithEntityTag<TValue>(
         Result<TValue> result,
-        string versionToken,
-        TimeSpan maxAge)
+        string versionToken)
     {
         ArgumentNullException.ThrowIfNull(result);
         if (result.IsFailure)
@@ -101,7 +110,7 @@ public abstract class ApiControllerBase(ISender sender) : ControllerBase
         Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue
         {
             Private = true,
-            MaxAge = maxAge,
+            NoCache = true,
         };
 
         var presented = Request.Headers.IfNoneMatch;

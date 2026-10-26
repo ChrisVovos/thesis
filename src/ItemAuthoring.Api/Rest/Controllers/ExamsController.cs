@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Asp.Versioning;
 using ItemAuthoring.Application.Abstractions.Messaging;
 using ItemAuthoring.Application.Common;
@@ -68,10 +69,11 @@ public sealed class ExamsController(ISender sender) : ApiControllerBase(sender)
             return Problem(result.Error);
         }
 
-        var summary = result.Value.Summary;
-        var versionToken =
-            $"{summary.Id}:{summary.Status}:{summary.ItemCount}:{summary.TotalScore}:{summary.PublishedAtUtc:O}";
-        return RespondWithEntityTag(result, versionToken, TimeSpan.FromSeconds(15));
+        // The exam has no modification stamp, and section titles, instructions and order all change
+        // the representation without touching any summary field. The tag is therefore derived from
+        // the whole projection, so it changes exactly when the body does.
+        var versionToken = JsonSerializer.Serialize(result.Value);
+        return RespondWithEntityTag(result, versionToken);
     }
 
     /// <summary>Creates a draft exam.</summary>

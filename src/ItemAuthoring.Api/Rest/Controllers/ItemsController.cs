@@ -53,7 +53,7 @@ public sealed class ItemsController(ISender sender) : ApiControllerBase(sender)
         var summary = result.Value.Summary;
         var versionToken =
             $"{summary.Id}:{summary.VersionNumber}:{summary.Status}:{summary.LastModifiedAtUtc:O}";
-        return RespondWithEntityTag(result, versionToken, TimeSpan.FromSeconds(30));
+        return RespondWithEntityTag(result, versionToken);
     }
 
     /// <summary>Reads the published versions of an item, newest first.</summary>
