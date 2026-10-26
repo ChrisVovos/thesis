@@ -294,11 +294,10 @@ reached, the JSON does not satisfy the contract — ends in a `503` problem docu
 error classified `SERVICE_UNAVAILABLE` over GraphQL, with a stable `marking.*` code; the essay stays
 unmarked. AI marking never degrades into a wrong number.
 
-The exact prompt, the output schema, the request parameters, the marking policy and the decisions
-behind them are in [documentation/essay-ai-marking-prompt.md](documentation/essay-ai-marking-prompt.md).
-The prompt blocks are embedded in the infrastructure assembly straight from that document, and a
-test fails when the two differ. Model, effort, token ceiling, timeout and the length policy are
-configuration (`Anthropic:*`), so a stronger model can be compared without a code change.
+The system prompt, the user message template and the output schema are embedded resources of the
+infrastructure assembly under `Marking/Prompts/`. Model, effort, token ceiling, timeout and the
+length policy are configuration (`Anthropic:*`), so a stronger model can be compared without a code
+change.
 
 ---
 
@@ -338,7 +337,7 @@ GraphQL schema.
 | Suite | What it covers | How to run |
 | --- | --- | --- |
 | Domain | invariants of all four answer shapes, both lifecycles, token rotation, lockout | `dotnet test tests/ItemAuthoring.Domain.Tests` |
-| Application | pipeline behaviours, handlers, query composition, error classification, the marking contract and the prompt's fidelity to its document | `dotnet test tests/ItemAuthoring.Application.Tests` |
+| Application | pipeline behaviours, handlers, query composition, error classification, the marking contract and the prompt builder | `dotnet test tests/ItemAuthoring.Application.Tests` |
 | Integration | the real pipeline against real SQL Server, including REST/GraphQL parity | `dotnet test tests/ItemAuthoring.Integration.Tests` |
 | Client unit | transport service, selector, error normalization, form rules | `cd client; npm run test:ci` |
 | Gateway contract | one shared suite executed against **both** implementations | part of `npm run test:ci` |
@@ -411,7 +410,6 @@ fails if the committed copies are stale, which is what stops the client and the 
 .github/workflows/ci.yml     build, test, lint, contract-freshness and end-to-end jobs
 artifacts/                   the OpenAPI document, the GraphQL schema and the SQL schema script
 client/                      the Angular application
-documentation/               design documents, including the AI marking prompt the code embeds
 scripts/                     developer scripts (secrets, contract export)
 src/                         the four backend projects
 tests/                       the three backend test projects

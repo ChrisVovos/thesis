@@ -8,13 +8,47 @@ namespace ItemAuthoring.Application.Tests.Marking;
 
 public sealed class EssayMarkingResponseParserTests
 {
-    private static readonly string ExpectedOutput = ThesisDocuments.FencedBlockAfter(
-        ThesisDocuments.ReadPromptDocument(),
-        "### Expected output",
-        "json");
+    /// <summary>The output the worked example is expected to produce: 1.5 + 1.5 + 0.5 out of 5.</summary>
+    private const string ExpectedOutput = """
+        {
+          "awarded_score": 3.5,
+          "maximum_score": 5,
+          "word_count": 71,
+          "within_expected_length": false,
+          "criteria": [
+            {
+              "criterion": "Sets up the assumption that the root equals a fraction in lowest terms.",
+              "points_available": 1.5,
+              "points_awarded": 1.5,
+              "met": "fully",
+              "evidence": "\"Suppose the square root of two equals p/q, where p and q are whole numbers with no common factor.\""
+            },
+            {
+              "criterion": "Derives that both the numerator and the denominator must be even.",
+              "points_available": 2.5,
+              "points_awarded": 1.5,
+              "met": "partially",
+              "evidence": "p even is derived correctly from p² being even. q even is only asserted (\"Then q must also be even\"); the step of writing p as 2k and simplifying to q² = 2k² is missing."
+            },
+            {
+              "criterion": "Names the contradiction with the lowest-terms assumption.",
+              "points_available": 1,
+              "points_awarded": 0.5,
+              "met": "partially",
+              "evidence": "\"both p and q are even, which is impossible\" states a contradiction but does not say what it contradicts, namely that p and q have no common factor."
+            }
+          ],
+          "feedback_for_candidate": "You set up the proof correctly and showed why p must be even. To complete the argument, show why q is even as well: write p as 2k, substitute, and simplify to q² = 2k². Finish by stating explicitly that both being even contradicts your assumption that p and q share no common factor.",
+          "rationale_for_examiner": "The guidance names three points; I weighted them 1.5 / 2.5 / 1 because the evenness derivation is the bulk of the proof. Full credit for the set-up. Partial credit for the derivation: p even is shown, q even is asserted without the substitution. Partial credit for the contradiction: it is named but not tied to the lowest-terms assumption. The response is below the expected length (71 words against a minimum of 120); per the length policy this is reported, not penalised.",
+          "confidence": "high",
+          "needs_human_review": false,
+          "review_reasons": [],
+          "flags": ["too_short"]
+        }
+        """;
 
     [Fact]
-    public void The_documented_expected_output_is_read_into_the_proposal_shape()
+    public void The_worked_example_output_is_read_into_the_proposal_shape()
     {
         var result = EssayMarkingResponseParser.Parse(ExpectedOutput);
 
@@ -39,7 +73,7 @@ public sealed class EssayMarkingResponseParserTests
     }
 
     [Fact]
-    public void The_documented_expected_output_satisfies_the_marking_contract()
+    public void The_worked_example_output_satisfies_the_marking_contract()
     {
         var proposal = EssayMarkingResponseParser.Parse(ExpectedOutput).Value;
 

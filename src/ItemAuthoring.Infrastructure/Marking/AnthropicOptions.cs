@@ -9,7 +9,7 @@ namespace ItemAuthoring.Infrastructure.Marking;
 /// The API key follows the same rules as the token signing key: never committed, supplied through
 /// user secrets in development and through the environment in containers, and validated at start-up
 /// so a missing key fails the process rather than the first marking. The remaining values are the
-/// request parameters the prompt document fixes, exposed so a stronger model or a different length
+/// request parameters the marker was tuned with, exposed so a stronger model or a different length
 /// policy can be compared without a code change.
 /// </remarks>
 public sealed class AnthropicOptions
@@ -17,7 +17,7 @@ public sealed class AnthropicOptions
     /// <summary>The configuration section these options are bound from.</summary>
     public const string SectionName = "Anthropic";
 
-    /// <summary>The model the prompt document was written and costed for.</summary>
+    /// <summary>The model the prompt was written and costed for.</summary>
     public const string DefaultModel = "claude-haiku-5-5";
 
     /// <summary>The effort level recommended for strict instruction following on the default model.</summary>

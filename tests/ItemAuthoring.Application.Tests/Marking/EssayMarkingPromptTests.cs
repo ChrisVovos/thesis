@@ -6,11 +6,11 @@ using Shouldly;
 namespace ItemAuthoring.Application.Tests.Marking;
 
 /// <summary>
-/// Holds the prompt the marker is sent to the prompt document, block for block.
+/// Holds the prompt builder to the embedded template: every placeholder filled, nothing else changed.
 /// </summary>
 public sealed class EssayMarkingPromptTests
 {
-    /// <summary>The seeded item and the response of the worked example in section 8 of the document.</summary>
+    /// <summary>The seeded item and the candidate response of the worked example.</summary>
     internal static readonly EssayMarkingRequest WorkedExample = new(
         "Explain why the square root of two cannot be written as a ratio of two integers.",
         "Foundations",
@@ -28,40 +28,46 @@ public sealed class EssayMarkingPromptTests
         + "number, so p is even. Then q must also be even. That means both p and q are even, which is "
         + "impossible, so the square root of two cannot be a fraction.");
 
-    private static readonly string Document = ThesisDocuments.ReadPromptDocument();
+    /// <summary>The user message the worked example produces, as the model reads it.</summary>
+    private const string FilledWorkedExample = """
+        <item>
+        <category>Foundations</category>
+        <difficulty>Hard: Analysis across several concepts.</difficulty>
+        <maximum_score>5</maximum_score>
+        <question>
+        Explain why the square root of two cannot be written as a ratio of two integers.
+        </question>
+        <rubric_guidance>
+        Award marks for setting up the assumption of a fully cancelled fraction, deriving that both numerator and denominator must be even, and naming the contradiction.
+        </rubric_guidance>
+        <expected_length minimum_words="120" maximum_words="350"/>
+        <length_policy>Report the word count and whether it is inside the expected range. Do not deduct marks for length.</length_policy>
+        <sample_answer>
+        Assume the root equals p/q in lowest terms. Squaring gives p squared equal to two q squared, so p is even; writing p as 2k forces q to be even as well, which contradicts the fraction being in lowest terms.
+        </sample_answer>
+        </item>
+
+        <candidate_response>
+        Suppose the square root of two equals p/q, where p and q are whole numbers with no common factor. Squaring both sides gives p² equal to 2q², so p² is even. An even square must come from an even number, so p is even. Then q must also be even. That means both p and q are even, which is impossible, so the square root of two cannot be a fraction.
+        </candidate_response>
+
+        Mark the candidate response against the rubric and return the JSON object.
+        """;
 
     [Fact]
-    public void The_system_prompt_is_the_one_the_document_specifies()
+    public void The_embedded_prompt_resources_are_present()
     {
-        var expected = ThesisDocuments.FencedBlockAfter(Document, "## 3. System prompt", "text");
-
-        EssayMarkingPrompt.SystemPrompt.ShouldBe(expected);
+        EssayMarkingPrompt.SystemPrompt.ShouldNotBeNullOrWhiteSpace();
+        EssayMarkingPrompt.UserMessageTemplate.ShouldContain("{{candidate_response}}");
+        EssayMarkingPrompt.OutputSchema.ShouldContain("\"awarded_score\"");
     }
 
     [Fact]
-    public void The_user_message_template_is_the_one_the_document_specifies()
+    public void The_worked_example_fills_every_placeholder_of_the_template()
     {
-        var expected = ThesisDocuments.FencedBlockAfter(Document, "## 4. User message template", "text");
-
-        EssayMarkingPrompt.UserMessageTemplate.ShouldBe(expected);
-    }
-
-    [Fact]
-    public void The_output_schema_is_the_one_the_document_specifies()
-    {
-        var expected = ThesisDocuments.FencedBlockAfter(Document, "## 5. Output contract", "json");
-
-        EssayMarkingPrompt.OutputSchema.ShouldBe(expected);
-    }
-
-    [Fact]
-    public void The_worked_example_fills_the_template_exactly_as_the_document_shows()
-    {
-        var expected = ThesisDocuments.FencedBlockAfter(Document, "### Filled user message", "text");
-
         var prompt = EssayMarkingPrompt.Build(WorkedExample, AnthropicOptions.DefaultLengthPolicy);
 
-        prompt.FullText.ShouldBe(expected);
+        prompt.FullText.ShouldBe(FilledWorkedExample.ReplaceLineEndings("\n"));
     }
 
     [Fact]
@@ -151,11 +157,10 @@ public sealed class EssayMarkingPromptTests
     [InlineData(DifficultyLevel.Medium, "Application of a concept in a familiar context.")]
     [InlineData(DifficultyLevel.Hard, "Analysis across several concepts.")]
     [InlineData(DifficultyLevel.VeryHard, "Synthesis or evaluation in an unfamiliar context.")]
-    public void Every_difficulty_level_is_described_as_the_document_tabulates_it(
+    public void Every_difficulty_level_has_the_description_the_prompt_sends(
         DifficultyLevel difficulty,
         string description)
     {
         EssayMarkingPrompt.DescribeDifficulty(difficulty).ShouldBe(description);
-        Document.ShouldContain($"| `{difficulty}` | {description} |");
     }
 }

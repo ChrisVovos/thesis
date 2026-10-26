@@ -9,10 +9,9 @@ namespace ItemAuthoring.Infrastructure.Marking;
 /// Fills the prompt template the marker is sent.
 /// </summary>
 /// <remarks>
-/// The system prompt, the user message template and the output schema are embedded resources copied
-/// verbatim from <c>documentation/essay-ai-marking-prompt.md</c>, and a test compares the two, so the
-/// document and the request cannot drift apart. Placeholders are filled in a single pass, so a value
-/// that happens to contain <c>{{...}}</c> is inserted as text rather than expanded.
+/// The system prompt, the user message template and the output schema are embedded resources under
+/// <c>Marking/Prompts</c>. Placeholders are filled in a single pass, so a value that happens to
+/// contain <c>{{...}}</c> is inserted as text rather than expanded.
 /// </remarks>
 internal static partial class EssayMarkingPrompt
 {
@@ -75,7 +74,7 @@ internal static partial class EssayMarkingPrompt
         return new EssayMarkingPromptText(Fill(itemTemplate, values), Fill(responseTemplate, values));
     }
 
-    /// <summary>The meaning of a difficulty level, as the prompt document tabulates it.</summary>
+    /// <summary>The meaning of a difficulty level, as the prompt spells it out to the model.</summary>
     /// <param name="difficulty">The level to describe.</param>
     /// <returns>One sentence.</returns>
     public static string DescribeDifficulty(DifficultyLevel difficulty) => difficulty switch

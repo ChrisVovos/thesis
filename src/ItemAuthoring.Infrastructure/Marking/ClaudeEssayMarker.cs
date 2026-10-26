@@ -16,11 +16,11 @@ namespace ItemAuthoring.Infrastructure.Marking;
 /// </summary>
 /// <remarks>
 /// <para>
-/// One request per response, built exactly as <c>documentation/essay-ai-marking-prompt.md</c>
-/// specifies: the static system prompt as a cached prefix, the item block and the candidate block as
-/// two text blocks of one user message, the output constrained to the contract's JSON schema, and the
-/// depth of reasoning controlled through effort rather than a token budget. Nothing the model rejects
-/// — sampling parameters, an assistant prefill, a server-side fallback — is sent.
+/// One request per response: the static system prompt as a cached prefix, the item block and the
+/// candidate block as two text blocks of one user message, the output constrained to the contract's
+/// JSON schema, and the depth of reasoning controlled through effort rather than a token budget.
+/// Nothing the model rejects — sampling parameters, an assistant prefill, a server-side fallback —
+/// is sent.
 /// </para>
 /// <para>
 /// Every way the call can go wrong — the model declines, the output is cut off, the service cannot be

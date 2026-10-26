@@ -9,7 +9,7 @@ public sealed class EssayMarkingInvariantsTests
 {
     private const decimal Maximum = 5m;
 
-    /// <summary>The worked example of the document: 1.5 + 1.5 + 0.5 out of 1.5 + 2.5 + 1.</summary>
+    /// <summary>The worked example: 1.5 + 1.5 + 0.5 out of 1.5 + 2.5 + 1.</summary>
     internal static EssayMarkingDto ValidProposal() => new()
     {
         AwardedScore = 3.5m,

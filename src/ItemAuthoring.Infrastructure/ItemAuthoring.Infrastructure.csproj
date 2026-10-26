@@ -19,9 +19,8 @@
   </ItemGroup>
 
   <!--
-    The two prompt blocks and the output schema are copied verbatim from
-    documentation/essay-ai-marking-prompt.md and embedded, so the request the marker sends and the
-    document that specifies it cannot drift apart. A test compares the two.
+    The two prompt blocks and the output schema are embedded, so the request the marker sends
+    ships with the assembly and cannot be edited in a deployment.
   -->
   <ItemGroup>
     <EmbeddedResource Include="Marking/Prompts/system-prompt.txt" LogicalName="Marking/Prompts/system-prompt.txt" />

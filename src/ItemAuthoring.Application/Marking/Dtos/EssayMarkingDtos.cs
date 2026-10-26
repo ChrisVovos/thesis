@@ -35,7 +35,7 @@ public enum CriterionAttainment
 /// </summary>
 /// <remarks>
 /// The values mirror the <c>flags</c> enumeration of the output contract one for one, so a flag the
-/// marker raises reaches the examiner under the name the prompt document gives it.
+/// marker raises reaches the examiner under the name the output schema gives it.
 /// </remarks>
 public enum MarkingFlag
 {
