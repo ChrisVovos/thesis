@@ -81,6 +81,15 @@ export type CreateUserCommandInput = {
   roleIds: Array<string>;
 };
 
+/** How far a response satisfies one criterion of the rubric. */
+export type CriterionAttainment =
+  /** The response earns every point the criterion carries. */
+  | 'FULLY'
+  /** Nothing in the response earns credit for the criterion. */
+  | 'NOT_MET'
+  /** The response gets part of the way and earns part of the points. */
+  | 'PARTIALLY';
+
 /** The cognitive demand of an item, used when balancing an exam blueprint. */
 export type DifficultyLevel =
   /** Straightforward application of a single concept. */
@@ -198,6 +207,44 @@ export type LoginCommandInput = {
   /** The plaintext password. */
   password: string;
 };
+
+/** Asks the AI marker to propose a mark for one essay response given during an exam sitting. */
+export type MarkEssayResponseCommandInput = {
+  /** The candidate's prose, verbatim. */
+  candidateResponse: string;
+  /** The exam being sat. */
+  examId: string;
+  /** The placement the response answers. */
+  examItemId: string;
+};
+
+/** How sure the marker is that its proposal would survive the examiner's review. */
+export type MarkingConfidence =
+  /** The rubric applied cleanly and the evidence for every criterion is unambiguous. */
+  | 'HIGH'
+  /** The examiner should read the response before accepting the proposal. */
+  | 'LOW'
+  /** The proposal is defensible, but at least one judgement call could go either way. */
+  | 'MEDIUM';
+
+/** A condition of the response the examiner should know about. */
+export type MarkingFlag =
+  /** The response is empty or contains nothing related to the question. */
+  | 'BLANK'
+  /** The response addresses the marker or tries to influence the mark. */
+  | 'INSTRUCTION_IN_RESPONSE'
+  /** The response is written in a language the marker cannot assess reliably. */
+  | 'LANGUAGE_MISMATCH'
+  /** The response addresses a different question. */
+  | 'OFF_TOPIC'
+  /** The response makes a claim the marker could not verify and the score depends on. */
+  | 'POSSIBLE_FACTUAL_ERROR'
+  /** The response is longer than the expected maximum. */
+  | 'TOO_LONG'
+  /** The response is shorter than the expected minimum. */
+  | 'TOO_SHORT'
+  /** The response could not be read well enough to mark. */
+  | 'UNREADABLE';
 
 /** Removes a placement from a section. */
 export type RemoveExamItemCommandInput = {
@@ -427,6 +474,13 @@ export type CreateTagMutationVariables = Exact<{
 
 export type CreateTagMutation = { createTag: string };
 
+export type MarkEssayResponseMutationVariables = Exact<{
+  input: MarkEssayResponseCommandInput;
+}>;
+
+
+export type MarkEssayResponseMutation = { markEssayResponse: { awardedScore: number, maximumScore: number, wordCount: number, withinExpectedLength: boolean, feedbackForCandidate: string, rationaleForExaminer: string, confidence: MarkingConfidence, needsHumanReview: boolean, reviewReasons: Array<string>, flags: Array<MarkingFlag>, criteria: Array<{ criterion: string, pointsAvailable: number, pointsAwarded: number, met: CriterionAttainment, evidence: string }> } };
+
 export type LoginMutationVariables = Exact<{
   input: LoginCommandInput;
 }>;
@@ -632,6 +686,7 @@ export const RetireItemDocument = {"kind":"Document","definitions":[{"kind":"Ope
 export const CategoriesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Categories"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"categories"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"parentCategoryId"}},{"kind":"Field","name":{"kind":"Name","value":"isActive"}},{"kind":"Field","name":{"kind":"Name","value":"itemCount"}}]}}]}}]} as unknown as DocumentNode<CategoriesQuery, CategoriesQueryVariables>;
 export const TagsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Tags"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"tags"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"itemCount"}}]}}]}}]} as unknown as DocumentNode<TagsQuery, TagsQueryVariables>;
 export const CreateTagDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateTag"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createTag"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"name"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}]}}]} as unknown as DocumentNode<CreateTagMutation, CreateTagMutationVariables>;
+export const MarkEssayResponseDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MarkEssayResponse"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"MarkEssayResponseCommandInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"markEssayResponse"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"awardedScore"}},{"kind":"Field","name":{"kind":"Name","value":"maximumScore"}},{"kind":"Field","name":{"kind":"Name","value":"wordCount"}},{"kind":"Field","name":{"kind":"Name","value":"withinExpectedLength"}},{"kind":"Field","name":{"kind":"Name","value":"criteria"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"criterion"}},{"kind":"Field","name":{"kind":"Name","value":"pointsAvailable"}},{"kind":"Field","name":{"kind":"Name","value":"pointsAwarded"}},{"kind":"Field","name":{"kind":"Name","value":"met"}},{"kind":"Field","name":{"kind":"Name","value":"evidence"}}]}},{"kind":"Field","name":{"kind":"Name","value":"feedbackForCandidate"}},{"kind":"Field","name":{"kind":"Name","value":"rationaleForExaminer"}},{"kind":"Field","name":{"kind":"Name","value":"confidence"}},{"kind":"Field","name":{"kind":"Name","value":"needsHumanReview"}},{"kind":"Field","name":{"kind":"Name","value":"reviewReasons"}},{"kind":"Field","name":{"kind":"Name","value":"flags"}}]}}]}}]} as unknown as DocumentNode<MarkEssayResponseMutation, MarkEssayResponseMutationVariables>;
 export const LoginDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Login"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LoginCommandInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"login"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"accessToken"}},{"kind":"Field","name":{"kind":"Name","value":"accessTokenExpiresAtUtc"}},{"kind":"Field","name":{"kind":"Name","value":"refreshToken"}},{"kind":"Field","name":{"kind":"Name","value":"refreshTokenExpiresAtUtc"}},{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"roles"}},{"kind":"Field","name":{"kind":"Name","value":"permissions"}}]}}]}}]}}]} as unknown as DocumentNode<LoginMutation, LoginMutationVariables>;
 export const RefreshTokenDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RefreshToken"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"refreshToken"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"refreshToken"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"refreshToken"},"value":{"kind":"Variable","name":{"kind":"Name","value":"refreshToken"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"accessToken"}},{"kind":"Field","name":{"kind":"Name","value":"accessTokenExpiresAtUtc"}},{"kind":"Field","name":{"kind":"Name","value":"refreshToken"}},{"kind":"Field","name":{"kind":"Name","value":"refreshTokenExpiresAtUtc"}},{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}},{"kind":"Field","name":{"kind":"Name","value":"roles"}},{"kind":"Field","name":{"kind":"Name","value":"permissions"}}]}}]}}]}}]} as unknown as DocumentNode<RefreshTokenMutation, RefreshTokenMutationVariables>;
 export const LogoutDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Logout"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"refreshToken"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"logout"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"refreshToken"},"value":{"kind":"Variable","name":{"kind":"Name","value":"refreshToken"}}}]}]}}]} as unknown as DocumentNode<LogoutMutation, LogoutMutationVariables>;

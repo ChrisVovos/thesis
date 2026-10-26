@@ -160,6 +160,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Searches, sorts and pages the exam list. */
+        get: operations["SearchExams"];
+        put?: never;
+        /** Creates a draft exam. */
+        post: operations["CreateExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a single exam together with its full composition. */
+        get: operations["GetExam"];
+        /** Replaces the editorial details of a draft exam. */
+        put: operations["UpdateExam"];
+        post?: never;
+        /** Logically removes an exam. */
+        delete: operations["DeleteExam"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Freezes a draft exam for delivery. */
+        post: operations["PublishExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraws a published exam from delivery. */
+        post: operations["ArchiveExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/return-to-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Returns a published or archived exam to draft. */
+        post: operations["ReturnExamToDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exams/{examId}/sections": {
         parameters: {
             query?: never;
@@ -257,94 +345,6 @@ export interface paths {
         /** Reorders the placements inside a section. */
         put: operations["ReorderItems"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/exams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Searches, sorts and pages the exam list. */
-        get: operations["SearchExams"];
-        put?: never;
-        /** Creates a draft exam. */
-        post: operations["CreateExam"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/exams/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Reads a single exam together with its full composition. */
-        get: operations["GetExam"];
-        /** Replaces the editorial details of a draft exam. */
-        put: operations["UpdateExam"];
-        post?: never;
-        /** Logically removes an exam. */
-        delete: operations["DeleteExam"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/exams/{id}/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Freezes a draft exam for delivery. */
-        post: operations["PublishExam"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/exams/{id}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Withdraws a published exam from delivery. */
-        post: operations["ArchiveExam"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/exams/{id}/return-to-draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Returns a published or archived exam to draft. */
-        post: operations["ReturnExamToDraft"];
         delete?: never;
         options?: never;
         head?: never;
@@ -484,6 +484,23 @@ export interface paths {
         put?: never;
         /** Withdraws a published item from further use. */
         post: operations["RetireItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{examId}/items/{examItemId}/marking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks the AI marker to propose a mark for an essay response. */
+        post: operations["MarkEssayResponse"];
         delete?: never;
         options?: never;
         head?: never;
@@ -769,6 +786,8 @@ export interface components {
              */
             id?: string;
         };
+        /** @enum {string} */
+        CriterionAttainment: "Fully" | "Partially" | "NotMet";
         CurrentUserDto: {
             /** Format: uuid */
             id?: string;
@@ -779,6 +798,31 @@ export interface components {
         };
         /** @enum {string} */
         DifficultyLevel: "VeryEasy" | "Easy" | "Medium" | "Hard" | "VeryHard";
+        EssayCriterionMarkDto: {
+            criterion?: string | null;
+            /** Format: double */
+            pointsAvailable?: number;
+            /** Format: double */
+            pointsAwarded?: number;
+            met?: components["schemas"]["CriterionAttainment"];
+            evidence?: string | null;
+        };
+        EssayMarkingDto: {
+            /** Format: double */
+            awardedScore?: number;
+            /** Format: double */
+            maximumScore?: number;
+            /** Format: int32 */
+            wordCount?: number;
+            withinExpectedLength?: boolean;
+            criteria?: components["schemas"]["EssayCriterionMarkDto"][] | null;
+            feedbackForCandidate?: string | null;
+            rationaleForExaminer?: string | null;
+            confidence?: components["schemas"]["MarkingConfidence"];
+            needsHumanReview?: boolean;
+            reviewReasons?: string[] | null;
+            flags?: components["schemas"]["MarkingFlag"][] | null;
+        };
         EssayRubricInput: {
             guidance?: string | null;
             /** Format: int32 */
@@ -942,6 +986,17 @@ export interface components {
         LogoutCommand: {
             refreshToken?: string | null;
         };
+        MarkEssayResponseCommand: {
+            /** Format: uuid */
+            examId?: string;
+            /** Format: uuid */
+            examItemId?: string;
+            candidateResponse?: string | null;
+        };
+        /** @enum {string} */
+        MarkingConfidence: "High" | "Medium" | "Low";
+        /** @enum {string} */
+        MarkingFlag: "Blank" | "OffTopic" | "TooShort" | "TooLong" | "InstructionInResponse" | "PossibleFactualError" | "Unreadable" | "LanguageMismatch";
         PermissionDto: {
             /** Format: uuid */
             id?: string;
@@ -1822,465 +1877,6 @@ export interface operations {
             };
         };
     };
-    AddSection: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The identity of the exam. */
-                examId: string;
-            };
-            cookie?: never;
-        };
-        /** @description The section to add. */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AddExamSectionCommand"];
-                "text/json": components["schemas"]["AddExamSectionCommand"];
-                "application/*+json": components["schemas"]["AddExamSectionCommand"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedResourceResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    UpdateSection: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The identity of the exam. */
-                examId: string;
-                /** @description The identity of the section. */
-                sectionId: string;
-            };
-            cookie?: never;
-        };
-        /** @description The new details. */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateExamSectionCommand"];
-                "text/json": components["schemas"]["UpdateExamSectionCommand"];
-                "application/*+json": components["schemas"]["UpdateExamSectionCommand"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    RemoveSection: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The identity of the exam. */
-                examId: string;
-                /** @description The identity of the section. */
-                sectionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ReorderSections: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The identity of the exam. */
-                examId: string;
-            };
-            cookie?: never;
-        };
-        /** @description Every section of the exam, in the desired order. */
-        requestBody?: {
-            content: {
-                "application/json": string[];
-                "text/json": string[];
-                "application/*+json": string[];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    AddItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The identity of the exam. */
-                examId: string;
-                /** @description The identity of the section. */
-                sectionId: string;
-            };
-            cookie?: never;
-        };
-        /** @description The placement to add. */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AddExamItemCommand"];
-                "text/json": components["schemas"]["AddExamItemCommand"];
-                "application/*+json": components["schemas"]["AddExamItemCommand"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedResourceResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    RemoveItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The identity of the exam. */
-                examId: string;
-                /** @description The identity of the section. */
-                sectionId: string;
-                /** @description The identity of the placement. */
-                examItemId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ReorderItems: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The identity of the exam. */
-                examId: string;
-                /** @description The identity of the section. */
-                sectionId: string;
-            };
-            cookie?: never;
-        };
-        /** @description Every placement of the section, in the desired order. */
-        requestBody?: {
-            content: {
-                "application/json": string[];
-                "text/json": string[];
-                "application/*+json": string[];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     SearchExams: {
         parameters: {
             query?: {
@@ -2745,6 +2341,465 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam. */
+                examId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The section to add. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AddExamSectionCommand"];
+                "text/json": components["schemas"]["AddExamSectionCommand"];
+                "application/*+json": components["schemas"]["AddExamSectionCommand"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedResourceResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam. */
+                examId: string;
+                /** @description The identity of the section. */
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The new details. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateExamSectionCommand"];
+                "text/json": components["schemas"]["UpdateExamSectionCommand"];
+                "application/*+json": components["schemas"]["UpdateExamSectionCommand"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam. */
+                examId: string;
+                /** @description The identity of the section. */
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReorderSections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam. */
+                examId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Every section of the exam, in the desired order. */
+        requestBody?: {
+            content: {
+                "application/json": string[];
+                "text/json": string[];
+                "application/*+json": string[];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam. */
+                examId: string;
+                /** @description The identity of the section. */
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The placement to add. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AddExamItemCommand"];
+                "text/json": components["schemas"]["AddExamItemCommand"];
+                "application/*+json": components["schemas"]["AddExamItemCommand"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedResourceResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam. */
+                examId: string;
+                /** @description The identity of the section. */
+                sectionId: string;
+                /** @description The identity of the placement. */
+                examItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReorderItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam. */
+                examId: string;
+                /** @description The identity of the section. */
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Every placement of the section, in the desired order. */
+        requestBody?: {
+            content: {
+                "application/json": string[];
+                "text/json": string[];
+                "application/*+json": string[];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -3482,6 +3537,101 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MarkEssayResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of the exam being sat. */
+                examId: string;
+                /** @description The identity of the placement the response answers. */
+                examItemId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The candidate response. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarkEssayResponseCommand"];
+                "text/json": components["schemas"]["MarkEssayResponseCommand"];
+                "application/*+json": components["schemas"]["MarkEssayResponseCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssayMarkingDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

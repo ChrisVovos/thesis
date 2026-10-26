@@ -28,4 +28,7 @@ public enum ErrorType
 
     /// <summary>An unexpected failure that the caller cannot correct.</summary>
     Failure = 6,
+
+    /// <summary>A service the operation depends on declined, timed out or answered unusably.</summary>
+    Unavailable = 7,
 }

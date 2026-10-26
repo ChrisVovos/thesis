@@ -21,6 +21,7 @@ API styles methodologically valid rather than anecdotal.
 - [The two API surfaces](#the-two-api-surfaces)
 - [Switching transports in the client](#switching-transports-in-the-client)
 - [Measuring the two surfaces](#measuring-the-two-surfaces)
+- [AI marking of essays](#ai-marking-of-essays)
 - [Security](#security)
 - [Testing](#testing)
 - [Command reference](#command-reference)
@@ -39,6 +40,10 @@ numbered version, so an exam assembled last term still contains what candidates 
 **Exam building.** Instructors assemble examinations from published items: sections, drag-and-drop
 ordering, per-exam score overrides, composition validation and a preview of the assembled paper.
 
+**AI-assisted marking.** When a published exam is sat on the launch page, the examiner can ask Claude
+for a proposed mark on each essay — per-criterion breakdown, feedback and rationale included — and
+keeps the final say, because the proposal only pre-fills an editable field.
+
 **Administration.** Administrators manage user accounts, roles and the permissions each role grants.
 
 **Security.** JWT bearer authentication with rotating refresh tokens, and permission-based
@@ -54,6 +59,7 @@ surfaces enforce byte-for-byte the same rules.
 | .NET SDK | 10.0 or later | Builds and runs the backend |
 | Node.js | 20.19+, 22.12+ or 24.x | Builds and runs the Angular client |
 | SQL Server | 2022 or 2025 (LocalDB is fine for development) | The database |
+| Anthropic API key | From the [Anthropic Console](https://console.anthropic.com/) | AI marking of essay responses; the API validates it at start-up and refuses to run without one |
 | Docker | Any recent version | Optional: the integration tests and the full stack |
 
 Everything below assumes PowerShell on Windows; the commands are the same on macOS and Linux with
@@ -65,14 +71,16 @@ Everything below assumes PowerShell on Windows; the commands are the same on mac
 
 ### 1. Generate the development secrets
 
-The repository contains **no** signing key and **no** administrator password. Generate your own:
+The repository contains **no** signing key, **no** administrator password and **no** Anthropic API key.
+Generate the first two and supply the third:
 
 ```powershell
-./scripts/init-dev-secrets.ps1
+./scripts/init-dev-secrets.ps1 -AnthropicApiKey '<<ANTHROPIC_API_KEY>>'
 ```
 
 The script writes them to the per-developer user-secret store (outside the repository) and prints the
-administrator password once. Record it.
+administrator password once. Record it. The Anthropic key can be added on a later run; until it is,
+the API refuses to start, because a missing key should fail the process rather than the first marking.
 
 ### 2. Run the backend
 
@@ -106,7 +114,7 @@ the browser sees a single origin.
 ### 4. Or run the whole stack in containers
 
 ```powershell
-Copy-Item .env.example .env    # then fill in the three blank values
+Copy-Item .env.example .env    # then fill in the four blank values
 docker compose up --build
 ```
 
@@ -301,6 +309,34 @@ docker compose up --build
 
 ---
 
+## AI marking of essays
+
+Choice items are marked from the answer key. Essays are marked by the examiner, and the launch page
+can ask Claude for a **proposal** per essay: a score with a per-criterion breakdown, feedback for the
+candidate and a rationale for the examiner. The proposal pre-fills the "Award points" field; the field
+stays editable, so the examiner keeps the final say, and nothing about it is persisted.
+
+The feature is a use case like any other. `MarkEssayResponseCommand` loads the placement and the item
+through the read stores, calls an `IEssayMarker` abstraction and validates the proposal against the
+output contract before returning it. The REST endpoint
+(`POST /api/v1/exams/{examId}/items/{examItemId}/marking`) and the GraphQL mutation
+(`markEssayResponse`) dispatch the same command, so the comparative study covers this use case too.
+The only component that knows about Claude is `ClaudeEssayMarker` in the infrastructure layer, which
+is also the only component that holds the API key.
+
+Every way a marking can go wrong — the model declines, the output is cut off, the service cannot be
+reached, the JSON does not satisfy the contract — ends in a `503` problem document over REST, or an
+error classified `SERVICE_UNAVAILABLE` over GraphQL, with a stable `marking.*` code; the essay stays
+unmarked. AI marking never degrades into a wrong number.
+
+The exact prompt, the output schema, the request parameters, the marking policy and the decisions
+behind them are in [documentation/essay-ai-marking-prompt.md](documentation/essay-ai-marking-prompt.md).
+The prompt blocks are embedded in the infrastructure assembly straight from that document, and a
+test fails when the two differ. Model, effort, token ceiling, timeout and the length policy are
+configuration (`Anthropic:*`), so a stronger model can be compared without a code change.
+
+---
+
 ## Security
 
 The OWASP Top Ten, addressed explicitly:
@@ -324,9 +360,11 @@ The OWASP Top Ten, addressed explicitly:
 - **Logging and monitoring failures** — every request carries a correlation identifier that is echoed
   to the caller, written to the log and quoted in error responses.
 
-**No credential is committed.** The signing key, the administrator password and the database password
-are supplied through user secrets or the environment; `.env` is git-ignored and `.env.example`
-documents what must be filled in.
+**No credential is committed.** The signing key, the administrator password, the database password
+and the Anthropic API key are supplied through user secrets or the environment; `.env` is git-ignored
+and `.env.example` documents what must be filled in. The Anthropic key is read only by the
+infrastructure adapter that calls the marker; it never reaches the client, the OpenAPI document or the
+GraphQL schema.
 
 ---
 
@@ -335,7 +373,7 @@ documents what must be filled in.
 | Suite | What it covers | How to run |
 | --- | --- | --- |
 | Domain | invariants of all four answer shapes, both lifecycles, token rotation, lockout | `dotnet test tests/ItemAuthoring.Domain.Tests` |
-| Application | pipeline behaviours, handlers, query composition, error classification | `dotnet test tests/ItemAuthoring.Application.Tests` |
+| Application | pipeline behaviours, handlers, query composition, error classification, the marking contract and the prompt's fidelity to its document | `dotnet test tests/ItemAuthoring.Application.Tests` |
 | Integration | the real pipeline against real SQL Server, including REST/GraphQL parity | `dotnet test tests/ItemAuthoring.Integration.Tests` |
 | Client unit | transport service, selector, error normalization, form rules | `cd client; npm run test:ci` |
 | Gateway contract | one shared suite executed against **both** implementations | part of `npm run test:ci` |
@@ -380,7 +418,7 @@ design rather than by accident.
 | `dotnet ef migrations add <Name> --project src/ItemAuthoring.Infrastructure --startup-project src/ItemAuthoring.Api --output-dir Persistence/Migrations` | Add a migration |
 | `dotnet ef database update --project src/ItemAuthoring.Infrastructure --startup-project src/ItemAuthoring.Api` | Apply migrations |
 | `./scripts/export-contracts.ps1` | Refresh `artifacts/openapi.json` and `artifacts/schema.graphql` |
-| `./scripts/init-dev-secrets.ps1` | Generate and store the development secrets |
+| `./scripts/init-dev-secrets.ps1 [-AnthropicApiKey <key>]` | Generate and store the development secrets, and store the Anthropic API key |
 
 ### Client
 
@@ -408,6 +446,7 @@ fails if the committed copies are stale, which is what stops the client and the 
 .github/workflows/ci.yml     build, test, lint, contract-freshness and end-to-end jobs
 artifacts/                   the OpenAPI document, the GraphQL schema and the SQL schema script
 client/                      the Angular application
+documentation/               design documents, including the AI marking prompt the code embeds
 scripts/                     developer scripts (secrets, contract export)
 src/                         the four backend projects
 tests/                       the three backend test projects

@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "awarded_score",
+    "maximum_score",
+    "word_count",
+    "within_expected_length",
+    "criteria",
+    "feedback_for_candidate",
+    "rationale_for_examiner",
+    "confidence",
+    "needs_human_review",
+    "review_reasons",
+    "flags"
+  ],
+  "properties": {
+    "awarded_score": {
+      "type": "number",
+      "description": "The proposed score: the sum of points_awarded over all criteria, between 0 and maximum_score, at most two decimal places."
+    },
+    "maximum_score": {
+      "type": "number",
+      "description": "The maximum score the response was marked out of, echoed from the request."
+    },
+    "word_count": {
+      "type": "integer",
+      "description": "The number of words in the candidate response."
+    },
+    "within_expected_length": {
+      "type": "boolean",
+      "description": "Whether word_count lies inside the expected range, inclusive."
+    },
+    "criteria": {
+      "type": "array",
+      "description": "The rubric guidance decomposed into assessable criteria, in the order the guidance states them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "points_available", "points_awarded", "met", "evidence"],
+        "properties": {
+          "criterion": { "type": "string", "description": "What the rubric awards marks for, in one sentence." },
+          "points_available": { "type": "number", "description": "The share of maximum_score this criterion carries." },
+          "points_awarded": { "type": "number", "description": "The points earned, between 0 and points_available." },
+          "met": { "type": "string", "enum": ["fully", "partially", "not_met"] },
+          "evidence": { "type": "string", "description": "The quoted or closely paraphrased passage that earns the credit, or why nothing does." }
+        }
+      }
+    },
+    "feedback_for_candidate": {
+      "type": "string",
+      "description": "A few sentences addressed to the candidate, in the language of the question."
+    },
+    "rationale_for_examiner": {
+      "type": "string",
+      "description": "How the marks were split, what was credited and not, and what the examiner should check."
+    },
+    "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+    "needs_human_review": {
+      "type": "boolean",
+      "description": "True when the proposal should not be accepted without the examiner reading the response."
+    },
+    "review_reasons": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Why human review is needed; empty when it is not."
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "blank",
+          "off_topic",
+          "too_short",
+          "too_long",
+          "instruction_in_response",
+          "possible_factual_error",
+          "unreadable",
+          "language_mismatch"
+        ]
+      },
+      "description": "Conditions the examiner should know about; empty when none apply."
+    }
+  }
+}

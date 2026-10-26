@@ -48,6 +48,7 @@ public static class GraphQlServiceCollectionExtensions
             .AddSubscriptionType<Subscription>()
             .AddTypeExtension<ExamMutation>()
             .AddTypeExtension<AdministrationMutation>()
+            .AddTypeExtension<MarkingMutation>()
             .AddTypeExtension<ItemSummaryTypeExtensions>()
             .AddTypeExtension<ExamSummaryTypeExtensions>()
             .AddTypeExtension<ExamItemTypeExtensions>()

@@ -168,6 +168,36 @@ public sealed class TransportParityTests(ApiFixture fixture)
         graphql.Headers.Contains("X-Correlation-Id").ShouldBeTrue();
     }
 
+    [RequiresDockerFact]
+    public async Task Both_surfaces_report_a_missing_exam_for_marking_with_the_same_code()
+    {
+        // The exam does not exist, so the handler fails before the marker is reached and no call to
+        // Claude is made; what is verified is that the use case is wired identically on both surfaces.
+        var client = await ApiClient.SignInAsAdministratorAsync(fixture);
+        var unknownExam = Guid.CreateVersion7();
+        var unknownPlacement = Guid.CreateVersion7();
+        var candidateResponse = "Suppose the square root of two equals p/q in lowest terms.";
+
+        var rest = await client.Http.PostAsJsonAsync(
+            $"/api/v1/exams/{unknownExam}/items/{unknownPlacement}/marking",
+            new { examId = unknownExam, examItemId = unknownPlacement, candidateResponse },
+            ApiClient.Json);
+        var restProblem = await rest.Content.ReadFromJsonAsync<ProblemResponse>(ApiClient.Json);
+
+        var graphql = await ApiClient.GraphQlAsync(
+            client.Http,
+            """
+            mutation Mark($input: MarkEssayResponseCommandInput!) {
+              markEssayResponse(input: $input) { awardedScore }
+            }
+            """,
+            new { input = new { examId = unknownExam, examItemId = unknownPlacement, candidateResponse } });
+
+        rest.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        restProblem!.Code.ShouldBe("exam.not_found");
+        graphql.FirstErrorCode().ShouldBe("exam.not_found");
+    }
+
     private static async Task<Guid> FirstItemIdAsync(HttpClient client)
     {
         var page = await client.GetFromJsonAsync<PagedResponse<ItemSummaryResponse>>(

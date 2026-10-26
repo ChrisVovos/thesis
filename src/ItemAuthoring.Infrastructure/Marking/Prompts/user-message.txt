@@ -1,0 +1,22 @@
+<item>
+<category>{{category_name}}</category>
+<difficulty>{{difficulty}}: {{difficulty_description}}</difficulty>
+<maximum_score>{{maximum_score}}</maximum_score>
+<question>
+{{item_stem}}
+</question>
+<rubric_guidance>
+{{rubric_guidance}}
+</rubric_guidance>
+<expected_length minimum_words="{{rubric_minimum_words}}" maximum_words="{{rubric_maximum_words}}"/>
+<length_policy>{{length_policy}}</length_policy>
+<sample_answer>
+{{sample_answer}}
+</sample_answer>
+</item>
+
+<candidate_response>
+{{candidate_response}}
+</candidate_response>
+
+Mark the candidate response against the rubric and return the JSON object.

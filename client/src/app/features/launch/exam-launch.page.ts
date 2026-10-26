@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -11,13 +18,16 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { forkJoin, map, of, switchMap, type Observable } from 'rxjs';
-import { isAppError } from '../../core/errors/app-error';
+import { isAppError, type AppError } from '../../core/errors/app-error';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { TransportService } from '../../core/transport/transport.service';
 import { ExamsGateway } from '../../data-access/gateways/exams.gateway';
 import { ItemsGateway } from '../../data-access/gateways/items.gateway';
+import { MarkingGateway } from '../../data-access/gateways/marking.gateway';
 import { LoadState } from '../../shared/components/load-state/load-state';
 import { StatusChip } from '../../shared/components/status-chip/status-chip';
 import type { ExamDetail, ExamSummary } from '../../shared/models/exam.models';
+import type { EssayMarkingProposal } from '../../shared/models/marking.models';
 import {
   EMPTY_RESPONSE,
   correctPositions,
@@ -32,6 +42,12 @@ interface LaunchedExam {
   readonly questions: readonly LaunchQuestion[];
 }
 
+/** Where the examiner's request for an AI proposal on one essay stands. */
+type MarkingState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly proposal: EssayMarkingProposal }
+  | { readonly status: 'failed'; readonly error: AppError };
+
 /**
  * Sits a published exam end to end.
  *
@@ -39,6 +55,10 @@ interface LaunchedExam {
  * in order, collects answers, and marks the attempt against the exam's own passing score. Nothing is
  * persisted — an attempt lives in this component and is gone when the page is left — because the
  * server owns no notion of a sitting, and inventing one client side would misrepresent the API.
+ *
+ * Essays are marked by the examiner. On the result screen the examiner can ask the AI marker for a
+ * proposal per essay; it pre-fills the award and shows its reasoning, and the examiner keeps the
+ * final say because the field stays editable. The proposal, like the attempt, lives only here.
  */
 @Component({
   selector: 'app-exam-launch-page',
@@ -63,6 +83,12 @@ interface LaunchedExam {
 export class ExamLaunchPage {
   private readonly exams = inject(ExamsGateway);
   private readonly items = inject(ItemsGateway);
+  private readonly marking = inject(MarkingGateway);
+  private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Bumped on every reset, so a proposal that arrives for an abandoned attempt is ignored. */
+  private attemptSerial = 0;
 
   /** The active transport; every request re-runs when it changes. */
   protected readonly transport = inject(TransportService);
@@ -84,6 +110,9 @@ export class ExamLaunchPage {
 
   /** The marks the examiner gave the essays, keyed by placement. */
   private readonly awards = signal<Record<string, number>>({});
+
+  /** The AI proposals requested for the essays, keyed by placement. */
+  private readonly proposals = signal<Record<string, MarkingState>>({});
 
   /** The exams available to sit. */
   protected readonly published = rxResource({
@@ -242,6 +271,62 @@ export class ExamLaunchPage {
     this.awards.update((awards) => ({ ...awards, [examItemId]: clamped }));
   }
 
+  /** Where the request for an AI proposal on an essay stands, when one was made. */
+  protected proposalFor(examItemId: string): MarkingState | null {
+    return this.proposals()[examItemId] ?? null;
+  }
+
+  /** Whether a proposal for an essay is still being produced. */
+  protected isProposing(examItemId: string): boolean {
+    return this.proposalFor(examItemId)?.status === 'loading';
+  }
+
+  /**
+   * Asks the AI marker for a proposal on one essay and pre-fills the award with it.
+   *
+   * The proposal is advice: the field stays editable and the final mark is whatever the examiner
+   * leaves in it. Nothing is sent until this is called, one request per click, and a failed marking
+   * leaves the award exactly as it was.
+   *
+   * @param question The essay to propose a mark for.
+   */
+  protected proposeMark(question: LaunchQuestion): void {
+    const examId = this.launchedExamId();
+    const { examItemId, points } = question;
+    const candidateResponse = this.responseFor(examItemId).text.trim();
+    if (!examId || !candidateResponse || this.isProposing(examItemId)) {
+      return;
+    }
+
+    const serial = this.attemptSerial;
+    this.setProposal(examItemId, { status: 'loading' });
+
+    this.marking
+      .proposeEssayMark({ examId, examItemId, candidateResponse })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (proposal) => {
+          if (serial !== this.attemptSerial) {
+            return;
+          }
+
+          this.award(examItemId, points, proposal.awardedScore);
+          this.setProposal(examItemId, { status: 'ready', proposal });
+        },
+        error: (error: unknown) => {
+          if (serial !== this.attemptSerial) {
+            return;
+          }
+
+          const failure: AppError = isAppError(error)
+            ? error
+            : { code: 'client.unexpected', message: 'The marker could not be reached.', kind: 'failure' };
+          this.setProposal(examItemId, { status: 'failed', error: failure });
+          this.notifications.failure(failure);
+        },
+      });
+  }
+
   /** The answer key of a question, as a sentence. */
   protected answerKey(question: LaunchQuestion): string {
     const correct = correctPositions(question.detail);
@@ -268,11 +353,17 @@ export class ExamLaunchPage {
     this.responses.update((responses) => ({ ...responses, [examItemId]: response }));
   }
 
+  private setProposal(examItemId: string, state: MarkingState): void {
+    this.proposals.update((proposals) => ({ ...proposals, [examItemId]: state }));
+  }
+
   private reset(): void {
+    this.attemptSerial += 1;
     this.index.set(0);
     this.submitted.set(false);
     this.responses.set({});
     this.awards.set({});
+    this.proposals.set({});
   }
 
   private load(id: string): Observable<LaunchedExam> {

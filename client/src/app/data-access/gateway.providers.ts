@@ -3,14 +3,17 @@ import { TransportService } from '../core/transport/transport.service';
 import { AuthGateway } from './gateways/auth.gateway';
 import { ExamsGateway } from './gateways/exams.gateway';
 import { ItemsGateway, TaxonomyGateway } from './gateways/items.gateway';
+import { MarkingGateway } from './gateways/marking.gateway';
 import { UsersGateway } from './gateways/users.gateway';
 import { GraphQlAuthGateway } from './graphql/graphql-auth.gateway';
 import { GraphQlExamsGateway } from './graphql/graphql-exams.gateway';
 import { GraphQlItemsGateway, GraphQlTaxonomyGateway } from './graphql/graphql-items.gateway';
+import { GraphQlMarkingGateway } from './graphql/graphql-marking.gateway';
 import { GraphQlUsersGateway } from './graphql/graphql-users.gateway';
 import { RestAuthGateway } from './rest/rest-auth.gateway';
 import { RestExamsGateway } from './rest/rest-exams.gateway';
 import { RestItemsGateway, RestTaxonomyGateway } from './rest/rest-items.gateway';
+import { RestMarkingGateway } from './rest/rest-marking.gateway';
 import { RestUsersGateway } from './rest/rest-users.gateway';
 
 /**
@@ -94,6 +97,15 @@ export const gatewayProviders: readonly Provider[] = [
         inject(TransportService),
         inject(RestUsersGateway),
         inject(GraphQlUsersGateway),
+      ),
+  },
+  {
+    provide: MarkingGateway,
+    useFactory: () =>
+      createTransportRouter<MarkingGateway>(
+        inject(TransportService),
+        inject(RestMarkingGateway),
+        inject(GraphQlMarkingGateway),
       ),
   },
 ];

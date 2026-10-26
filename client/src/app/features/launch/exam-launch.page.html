@@ -203,7 +203,7 @@
           @if (result.manualCount > 0) {
             <p class="hint">
               {{ result.manualCount }} essay answer(s) cannot be marked from the key. Award their
-              points below and the result updates.
+              points below and the result updates, or ask the AI marker for a proposal to start from.
             </p>
           }
 
@@ -255,6 +255,94 @@
                   (ngModelChange)="award(question.examItemId, question.points, $event)"
                 />
               </mat-form-field>
+
+              <div class="marking">
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="!givenAnswer(question) || isProposing(question.examItemId)"
+                  (click)="proposeMark(question)"
+                  [attr.data-testid]="'propose-' + question.examItemId"
+                >
+                  <mat-icon>auto_awesome</mat-icon>
+                  Propose a mark
+                </button>
+
+                @if (proposalFor(question.examItemId); as marking) {
+                  @switch (marking.status) {
+                    @case ('loading') {
+                      <mat-progress-bar mode="indeterminate" aria-label="Asking the marker" />
+                      <p class="hint">Asking the marker for a proposal…</p>
+                    }
+                    @case ('failed') {
+                      <p class="hint marking-failed" role="alert">
+                        No proposal: {{ marking.error.message }} The award above is unchanged.
+                      </p>
+                    }
+                    @case ('ready') {
+                      <section class="proposal" [attr.data-testid]="'proposal-' + question.examItemId">
+                        <h3>AI proposal</h3>
+                        <p class="proposal-summary">
+                          <strong>
+                            {{ marking.proposal.awardedScore }} of
+                            {{ marking.proposal.maximumScore }} points
+                          </strong>
+                          · {{ marking.proposal.wordCount }} words,
+                          {{ marking.proposal.withinExpectedLength ? 'within' : 'outside' }} the expected
+                          range · {{ marking.proposal.confidence }} confidence
+                        </p>
+                        <p class="hint">
+                          The award above was pre-filled with this proposal. It is a proposal only: the
+                          mark is whatever you leave in the field.
+                        </p>
+
+                        @if (marking.proposal.flags.length > 0) {
+                          <div class="flags">
+                            @for (flag of marking.proposal.flags; track flag) {
+                              <app-status-chip [value]="flag" />
+                            }
+                          </div>
+                        }
+
+                        @if (marking.proposal.needsHumanReview) {
+                          <div class="review-needed" role="note">
+                            <mat-icon aria-hidden="true">flag</mat-icon>
+                            <div>
+                              <strong>Read the response before accepting this proposal.</strong>
+                              <ul>
+                                @for (reason of marking.proposal.reviewReasons; track $index) {
+                                  <li>{{ reason }}</li>
+                                }
+                              </ul>
+                            </div>
+                          </div>
+                        }
+
+                        <h4>Criteria</h4>
+                        <ol class="criteria">
+                          @for (criterion of marking.proposal.criteria; track $index) {
+                            <li [class]="'met-' + criterion.met">
+                              <div class="criterion-line">
+                                <span>{{ criterion.criterion }}</span>
+                                <span class="points">
+                                  {{ criterion.pointsAwarded }} / {{ criterion.pointsAvailable }}
+                                </span>
+                              </div>
+                              <p class="evidence">{{ criterion.evidence }}</p>
+                            </li>
+                          }
+                        </ol>
+
+                        <h4>Feedback for the candidate</h4>
+                        <p>{{ marking.proposal.feedbackForCandidate }}</p>
+
+                        <h4>Rationale for the examiner</h4>
+                        <p>{{ marking.proposal.rationaleForExaminer }}</p>
+                      </section>
+                    }
+                  }
+                }
+              </div>
             } @else {
               <p class="verdict-line" [class.correct]="result.questions[position].correct">
                 <mat-icon aria-hidden="true">

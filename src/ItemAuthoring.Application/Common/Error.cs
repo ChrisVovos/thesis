@@ -55,6 +55,13 @@ public sealed record Error(
     public static Error Forbidden(string code, string message)
         => new(code, message, ErrorType.Forbidden);
 
+    /// <summary>Creates a "dependency could not complete the operation" failure.</summary>
+    /// <param name="code">The stable failure identifier.</param>
+    /// <param name="message">The human readable explanation.</param>
+    /// <returns>The error.</returns>
+    public static Error Unavailable(string code, string message)
+        => new(code, message, ErrorType.Unavailable);
+
     /// <summary>Creates an unexpected failure.</summary>
     /// <param name="code">The stable failure identifier.</param>
     /// <param name="message">The human readable explanation.</param>

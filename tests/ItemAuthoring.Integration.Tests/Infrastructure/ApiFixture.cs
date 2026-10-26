@@ -76,6 +76,8 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
                 ["Seed:AdministratorPassword"] = AdministratorPassword,
                 ["Seed:IncludeSampleContent"] = "true",
                 ["Seed:SampleItemCount"] = "40",
+                // The marker is never called by these tests, so any non-empty key passes the start-up check.
+                ["Anthropic:ApiKey"] = "integration-tests-do-not-call-the-marker",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
             }));
     }

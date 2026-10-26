@@ -10,6 +10,7 @@ const CLASSIFICATION_TO_KIND: Readonly<Record<string, AppErrorKind>> = {
   UNAUTHENTICATED: 'unauthorized',
   FORBIDDEN: 'forbidden',
   INTERNAL_SERVER_ERROR: 'failure',
+  SERVICE_UNAVAILABLE: 'failure',
 };
 
 /** The HTTP status codes the REST surface uses for each classification. */
@@ -21,6 +22,7 @@ const STATUS_TO_KIND: Readonly<Record<number, AppErrorKind>> = {
   409: 'conflict',
   422: 'validation',
   429: 'failure',
+  503: 'failure',
 };
 
 /** The shape of an RFC 9457 problem document as this API emits it. */

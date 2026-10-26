@@ -9,12 +9,29 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Anthropic" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+
+  <!--
+    The two prompt blocks and the output schema are copied verbatim from
+    documentation/essay-ai-marking-prompt.md and embedded, so the request the marker sends and the
+    document that specifies it cannot drift apart. A test compares the two.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Marking/Prompts/system-prompt.txt" LogicalName="Marking/Prompts/system-prompt.txt" />
+    <EmbeddedResource Include="Marking/Prompts/user-message.txt" LogicalName="Marking/Prompts/user-message.txt" />
+    <EmbeddedResource Include="Marking/Prompts/output-schema.json" LogicalName="Marking/Prompts/output-schema.json" />
+  </ItemGroup>
+
+  <!-- The prompt builder and the response parser are internal adapters worth testing on their own. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ItemAuthoring.Application.Tests" />
   </ItemGroup>
 
   <ItemGroup>

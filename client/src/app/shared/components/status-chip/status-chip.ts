@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatChipsModule } from '@angular/material/chips';
 import type { ExamStatus } from '../../models/exam.models';
 import type { DifficultyLevel, ItemStatus, ItemType } from '../../models/item.models';
+import type { MarkingFlag } from '../../models/marking.models';
 
 /** Human readable labels for the enumerations the interface renders. */
 const LABELS: Readonly<Record<string, string>> = {
@@ -20,13 +21,23 @@ const LABELS: Readonly<Record<string, string>> = {
   Medium: 'Medium',
   Hard: 'Hard',
   VeryHard: 'Very hard',
+  Blank: 'Blank',
+  OffTopic: 'Off topic',
+  TooShort: 'Too short',
+  TooLong: 'Too long',
+  InstructionInResponse: 'Instruction in response',
+  PossibleFactualError: 'Possible factual error',
+  Unreadable: 'Unreadable',
+  LanguageMismatch: 'Language mismatch',
 };
 
 /**
  * The palette that makes a value recognisable at a glance.
  *
  * Lifecycle statuses run neutral to green as an item matures, difficulties run light to dark blue as
- * they get harder, and answer shapes use a separate violet family so the two are never confused.
+ * they get harder, and answer shapes use a separate violet family so the two are never confused. The
+ * marker's flags use the warning family: amber for length, orange for something the examiner should
+ * check, red for a response that could not really be marked.
  */
 const CHIP_CLASS: Readonly<Record<string, string>> = {
   Draft: 'chip-neutral',
@@ -46,9 +57,18 @@ const CHIP_CLASS: Readonly<Record<string, string>> = {
   MultipleChoiceMultipleResponse: 'chip-accent',
   EitherOr: 'chip-accent',
   Essay: 'chip-accent',
+
+  TooShort: 'chip-warn',
+  TooLong: 'chip-warn',
+  InstructionInResponse: 'chip-caution',
+  PossibleFactualError: 'chip-caution',
+  Blank: 'chip-danger',
+  OffTopic: 'chip-danger',
+  Unreadable: 'chip-danger',
+  LanguageMismatch: 'chip-danger',
 };
 
-/** Renders a lifecycle status, an answer shape or a difficulty as a labelled chip. */
+/** Renders a lifecycle status, an answer shape, a difficulty or a marking flag as a labelled chip. */
 @Component({
   selector: 'app-status-chip',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,7 +86,9 @@ const CHIP_CLASS: Readonly<Record<string, string>> = {
 })
 export class StatusChip {
   /** The value to render. */
-  readonly value = input.required<ItemStatus | ItemType | DifficultyLevel | ExamStatus | string>();
+  readonly value = input.required<
+    ItemStatus | ItemType | DifficultyLevel | ExamStatus | MarkingFlag | string
+  >();
 
   /** The human readable label of the value. */
   protected label(): string {

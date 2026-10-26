@@ -145,6 +145,8 @@ jobs:
           {
             echo "MSSQL_SA_PASSWORD=${{ secrets.CI_SQL_PASSWORD || 'Ci-Local-Password-1!' }}"
             echo "JWT_SIGNING_KEY=$(openssl rand -base64 48)"
+            # Marking is never exercised end to end, so a placeholder satisfies the start-up validation.
+            echo "ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY || 'ci-placeholder-marking-is-not-exercised' }}"
             echo "SEED_ADMIN_EMAIL=administrator@itemauthoring.local"
             echo "SEED_ADMIN_PASSWORD=Ci-Admin-Password-1!"
             echo "SEED_SAMPLE_ITEMS=200"

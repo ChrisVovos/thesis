@@ -1,10 +1,13 @@
+using Anthropic;
 using ItemAuthoring.Application.Abstractions.Diagnostics;
 using ItemAuthoring.Application.Abstractions.Events;
+using ItemAuthoring.Application.Abstractions.Marking;
 using ItemAuthoring.Application.Abstractions.Persistence;
 using ItemAuthoring.Application.Abstractions.Security;
 using ItemAuthoring.Application.Abstractions.Time;
 using ItemAuthoring.Infrastructure.Events;
 using ItemAuthoring.Infrastructure.Identity;
+using ItemAuthoring.Infrastructure.Marking;
 using ItemAuthoring.Infrastructure.Persistence;
 using ItemAuthoring.Infrastructure.Persistence.Interceptors;
 using ItemAuthoring.Infrastructure.Persistence.Query;
@@ -13,6 +16,7 @@ using ItemAuthoring.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace ItemAuthoring.Infrastructure;
 
@@ -42,6 +46,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddOptionsWithValidation<JwtOptions>(configuration, JwtOptions.SectionName);
         services.AddOptionsWithValidation<SeedOptions>(configuration, SeedOptions.SectionName);
+        services.AddOptionsWithValidation<AnthropicOptions>(configuration, AnthropicOptions.SectionName);
 
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<IDatabaseCommandCounter, DatabaseCommandCounter>();
@@ -76,6 +81,19 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ITokenService, TokenService>();
+
+        // The marker is the only component that holds the API key. The client is a singleton because
+        // it owns a connection pool; the marker is scoped like every other adapter.
+        services.AddSingleton<IAnthropicClient>(provider =>
+        {
+            var anthropic = provider.GetRequiredService<IOptions<AnthropicOptions>>().Value;
+            return new AnthropicClient
+            {
+                ApiKey = anthropic.ApiKey,
+                Timeout = TimeSpan.FromSeconds(anthropic.TimeoutSeconds),
+            };
+        });
+        services.AddScoped<IEssayMarker, ClaudeEssayMarker>();
         services.AddScoped<DatabaseSeeder>();
 
         return services;

@@ -21,6 +21,7 @@ public static class ErrorStatusMap
         ErrorType.Conflict => StatusCodes.Status409Conflict,
         ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
         ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+        ErrorType.Unavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status500InternalServerError,
     };
 
@@ -34,6 +35,7 @@ public static class ErrorStatusMap
         ErrorType.Conflict => "The request conflicts with the current state of the resource.",
         ErrorType.Unauthorized => "Authentication is required.",
         ErrorType.Forbidden => "The caller is not permitted to perform this operation.",
+        ErrorType.Unavailable => "A service the operation depends on could not complete it.",
         _ => "An unexpected error occurred.",
     };
 
@@ -47,6 +49,7 @@ public static class ErrorStatusMap
         ErrorType.Conflict => "CONFLICT",
         ErrorType.Unauthorized => "UNAUTHENTICATED",
         ErrorType.Forbidden => "FORBIDDEN",
+        ErrorType.Unavailable => "SERVICE_UNAVAILABLE",
         _ => "INTERNAL_SERVER_ERROR",
     };
 }
