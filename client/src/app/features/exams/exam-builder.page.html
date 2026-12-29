@@ -27,7 +27,7 @@
           [disabled]="violations().length > 0"
           (click)="transition('publish')"
         >
-          Publish
+          Create exam
         </button>
       }
 
@@ -78,7 +78,7 @@
         </mat-card>
       }
 
-      @for (section of detail.sections; track section.id) {
+      @for (section of sections(); track section.id) {
         <mat-card class="section" [class.selected]="canArrange() && targetSection()?.id === section.id">
           <mat-card-header>
             <mat-card-title>

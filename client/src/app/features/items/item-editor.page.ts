@@ -23,8 +23,10 @@ import { TransportService } from '../../core/transport/transport.service';
 import { ItemsGateway, TaxonomyGateway } from '../../data-access/gateways/items.gateway';
 import { LoadState } from '../../shared/components/load-state/load-state';
 import {
+  categoryDisplayName,
   DIFFICULTY_LEVELS,
   ITEM_TYPES,
+  type Category,
   type DifficultyLevel,
   type ItemDetail,
   type ItemDraft,
@@ -79,6 +81,10 @@ export class ItemEditorPage {
     params: () => ({ transport: this.transport.active() }),
     stream: () => this.taxonomy.categories(),
   });
+
+  protected categoryName(category: Category): string {
+    return categoryDisplayName(category, this.categories.value() ?? []);
+  }
 
   /** The item being edited, when the route names one. */
   protected readonly existing = rxResource({

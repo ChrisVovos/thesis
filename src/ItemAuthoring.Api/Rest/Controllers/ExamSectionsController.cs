@@ -31,10 +31,13 @@ public sealed class ExamSectionsController(ISender sender) : ApiControllerBase(s
     {
         ArgumentNullException.ThrowIfNull(command);
         var result = await Sender.SendAsync(command with { ExamId = examId }, cancellationToken);
-        return RespondCreated(
-            result,
-            nameof(ExamsController.GetExam),
-            new { id = examId });
+        if (result.IsFailure)
+        {
+            return Problem(result.Error);
+        }
+
+        Response.Headers.Location = $"/api/v1/exams/{examId}";
+        return StatusCode(StatusCodes.Status201Created, new CreatedResourceResponse(result.Value));
     }
 
     /// <summary>Replaces the editorial details of a section.</summary>
@@ -106,7 +109,13 @@ public sealed class ExamSectionsController(ISender sender) : ApiControllerBase(s
         var result = await Sender.SendAsync(
             command with { ExamId = examId, SectionId = sectionId },
             cancellationToken);
-        return RespondCreated(result, nameof(ExamsController.GetExam), new { id = examId });
+        if (result.IsFailure)
+        {
+            return Problem(result.Error);
+        }
+
+        Response.Headers.Location = $"/api/v1/exams/{examId}";
+        return StatusCode(StatusCodes.Status201Created, new CreatedResourceResponse(result.Value));
     }
 
     /// <summary>Removes a placement from a section.</summary>

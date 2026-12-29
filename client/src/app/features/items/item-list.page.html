@@ -78,7 +78,7 @@
       >
         <mat-option [value]="null">All categories</mat-option>
         @for (category of categories.value() ?? []; track category.id) {
-          <mat-option [value]="category.id">{{ category.name }}</mat-option>
+          <mat-option [value]="category.id">{{ categoryName(category) }}</mat-option>
         }
       </mat-select>
     </mat-form-field>

@@ -6,7 +6,6 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { environment } from '../../environments/environment';
 import { AuthStore } from '../core/auth/auth.store';
 import { BusyService } from '../core/notifications/notification.service';
 import { Permissions } from '../shared/models/auth.models';
@@ -47,9 +46,6 @@ import { TransportSelector } from '../shared/components/transport-selector/trans
         }
         @if (canAdminister()) {
           <a matButton routerLink="/administration" routerLinkActive="active-link">Administration</a>
-        }
-        @if (showBenchmark) {
-          <a matButton routerLink="/benchmark" routerLinkActive="active-link">Benchmark</a>
         }
       </nav>
 
@@ -170,9 +166,6 @@ export class Shell {
 
   /** The signed-in user. */
   protected readonly user = this.auth.user;
-
-  /** Whether the benchmark screen is offered by this build. */
-  protected readonly showBenchmark = environment.showTransportSelector;
 
   /** Whether the item bank is reachable by the signed-in user. */
   protected readonly canReadItems = computed(() => this.auth.has(Permissions.ItemsRead));

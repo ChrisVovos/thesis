@@ -64,6 +64,9 @@ export class ExamBuilderPage {
   /** The section the user picked to place into, before it is checked against the exam. */
   private readonly chosenSectionId = signal<string | null>(null);
 
+  /** Sections confirmed by the server but not yet reflected by the detail reload. */
+  private readonly locallyAddedSections = signal<readonly ExamSection[]>([]);
+
   /** Whether the signed-in user may change this exam. */
   protected readonly canEdit = computed(() => this.auth.has(Permissions.ExamsUpdate));
   protected readonly canPublish = computed(() => this.auth.has(Permissions.ExamsPublish));
@@ -110,8 +113,18 @@ export class ExamBuilderPage {
    * falls back to the first one instead of leaving the picker pointing at nothing.
    */
   protected readonly targetSection = computed<ExamSection | null>(() => {
-    const sections = this.exam.value()?.sections ?? [];
+    const sections = this.sections();
     return sections.find((section) => section.id === this.chosenSectionId()) ?? sections[0] ?? null;
+  });
+
+  /** Combines server sections with successful creates that are awaiting a detail reload. */
+  protected readonly sections = computed<readonly ExamSection[]>(() => {
+    const serverSections = this.exam.value()?.sections ?? [];
+    const serverIds = new Set(serverSections.map((section) => section.id));
+    return [
+      ...serverSections,
+      ...this.locallyAddedSections().filter((section) => !serverIds.has(section.id)),
+    ];
   });
 
   /**
@@ -130,8 +143,24 @@ export class ExamBuilderPage {
       return;
     }
 
-    await this.mutate(() => this.exams.addSection(this.id(), { title }), 'The section was added.');
-    this.newSectionTitle.set('');
+    try {
+      const sectionId = await firstValueFrom(this.exams.addSection(this.id(), { title }));
+      const position = this.sections().length;
+      this.locallyAddedSections.update((sections) => [
+        ...sections,
+        { id: sectionId, title, position, items: [] },
+      ]);
+      this.chosenSectionId.set(sectionId);
+      this.notifications.success('The section was added.');
+      this.newSectionTitle.set('');
+      this.exam.reload();
+    } catch (error: unknown) {
+      this.notifications.failure(
+        isAppError(error)
+          ? error
+          : { code: 'client.unexpected', message: 'The operation failed.', kind: 'failure' },
+      );
+    }
   }
 
   /**

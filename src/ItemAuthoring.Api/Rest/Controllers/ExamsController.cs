@@ -69,8 +69,12 @@ public sealed class ExamsController(ISender sender) : ApiControllerBase(sender)
         }
 
         var summary = result.Value.Summary;
+        var sectionToken = string.Join(
+            '|',
+            result.Value.Sections.Select(section =>
+                $"{section.Id}:{section.Position}:{section.Items.Count}:{string.Join(',', section.Items.Select(item => $"{item.Id}:{item.Position}:{item.EffectiveScore}"))}"));
         var versionToken =
-            $"{summary.Id}:{summary.Status}:{summary.ItemCount}:{summary.TotalScore}:{summary.PublishedAtUtc:O}";
+            $"{summary.Id}:{summary.Status}:{summary.SectionCount}:{summary.ItemCount}:{summary.TotalScore}:{summary.PublishedAtUtc:O}:{sectionToken}";
         return RespondWithEntityTag(result, versionToken, TimeSpan.FromSeconds(15));
     }
 

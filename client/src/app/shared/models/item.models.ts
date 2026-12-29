@@ -134,6 +134,34 @@ export interface Category {
   readonly itemCount: number;
 }
 
+/** Builds a unique display label for a category in a hierarchical taxonomy. */
+export function categoryDisplayName(
+  category: Category,
+  categories: readonly Category[],
+): string {
+  const names: string[] = [category.name];
+  const byId = new Map(categories.map((entry) => [entry.id, entry]));
+  const visited = new Set<string>([category.id]);
+  let parentId = category.parentCategoryId;
+
+  while (parentId) {
+    if (visited.has(parentId)) {
+      break;
+    }
+
+    const parent = byId.get(parentId);
+    if (!parent) {
+      break;
+    }
+
+    visited.add(parentId);
+    names.unshift(parent.name);
+    parentId = parent.parentCategoryId;
+  }
+
+  return names.join(' — ');
+}
+
 /** A free-form label attached to items. */
 export interface Tag {
   readonly id: string;

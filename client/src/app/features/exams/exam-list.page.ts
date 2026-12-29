@@ -8,6 +8,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule, type PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
@@ -21,7 +22,8 @@ import { ExamsGateway } from '../../data-access/gateways/exams.gateway';
 import { LoadState } from '../../shared/components/load-state/load-state';
 import { StatusChip } from '../../shared/components/status-chip/status-chip';
 import { Permissions } from '../../shared/models/auth.models';
-import { EXAM_STATUSES, type ExamQuery, type ExamStatus } from '../../shared/models/exam.models';
+import { EXAM_STATUSES,
+type ExamSummary, type ExamQuery, type ExamStatus } from '../../shared/models/exam.models';
 import { NewExamDialog } from './new-exam.dialog';
 
 /** The exam list. */
@@ -38,6 +40,7 @@ import { NewExamDialog } from './new-exam.dialog';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatPaginatorModule,
     MatSelectModule,
     MatTableModule,
@@ -54,7 +57,7 @@ import { NewExamDialog } from './new-exam.dialog';
       @if (canCreate()) {
         <button matButton="filled" type="button" (click)="create()" data-testid="create-exam">
           <mat-icon>add</mat-icon>
-          New exam
+          Create exam
         </button>
       }
     </header>
@@ -129,6 +132,51 @@ import { NewExamDialog } from './new-exam.dialog';
             <td mat-cell *matCellDef="let exam">{{ exam.createdAtUtc | date: 'shortDate' }}</td>
           </ng-container>
 
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let exam">
+              <button
+                matIconButton
+                type="button"
+                [matMenuTriggerFor]="examMenu"
+                [attr.aria-label]="'Actions for ' + exam.title"
+                [attr.data-testid]="'exam-actions-' + exam.id"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+
+              <mat-menu #examMenu="matMenu">
+                @if (canUpdate()) {
+                  <a mat-menu-item [routerLink]="['/exams', exam.id]">
+                    <mat-icon>edit</mat-icon>
+                    <span>Edit</span>
+                  </a>
+                }
+
+                @if (canPublish() && exam.status === 'Draft') {
+                  <button mat-menu-item type="button" (click)="transition(exam, 'publish')">
+                    <mat-icon>publish</mat-icon>
+                    <span>Publish</span>
+                  </button>
+                }
+
+                @if (canPublish() && exam.status === 'Published') {
+                  <button mat-menu-item type="button" (click)="transition(exam, 'archive')">
+                    <mat-icon>archive</mat-icon>
+                    <span>Archive</span>
+                  </button>
+                }
+
+                @if (canPublish() && exam.status !== 'Draft') {
+                  <button mat-menu-item type="button" (click)="transition(exam, 'returnToDraft')">
+                    <mat-icon>replay</mat-icon>
+                    <span>Return to Draft</span>
+                  </button>
+                }
+              </mat-menu>
+            </td>
+          </ng-container>
+
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
           <tr mat-row *matRowDef="let row; columns: columns"></tr>
         </table>
@@ -157,13 +205,15 @@ export class ExamListPage {
   private readonly transport = inject(TransportService);
 
   protected readonly statuses = EXAM_STATUSES;
-  protected readonly columns = ['title', 'status', 'composition', 'owner', 'created'];
+  protected readonly columns = ['title', 'status', 'composition', 'owner', 'created', 'actions'];
 
   /** The criteria currently applied. */
   protected readonly criteria = signal<ExamQuery>({ page: 1, pageSize: 20 });
 
   /** Whether the signed-in user may assemble exams. */
   protected readonly canCreate = computed(() => this.auth.has(Permissions.ExamsCreate));
+  protected readonly canUpdate = computed(() => this.auth.has(Permissions.ExamsUpdate));
+  protected readonly canPublish = computed(() => this.auth.has(Permissions.ExamsPublish));
 
   /** The current page of exams; re-runs when the transport changes. */
   protected readonly page = rxResource({
@@ -213,6 +263,21 @@ export class ExamListPage {
         isAppError(error)
           ? error
           : { code: 'client.unexpected', message: 'The exam could not be created.', kind: 'failure' },
+      );
+    }
+  }
+
+  /** Requests a lifecycle transition from the exam list actions menu. */
+  protected async transition(exam: ExamSummary, transition: 'publish' | 'archive' | 'returnToDraft'): Promise<void> {
+    try {
+      await firstValueFrom(this.exams.transition(exam.id, transition));
+      this.notifications.success(`The exam status was updated to ${transition}.`);
+      this.page.reload();
+    } catch (error: unknown) {
+      this.notifications.failure(
+        isAppError(error)
+          ? error
+          : { code: 'client.unexpected', message: 'The exam status could not be updated.', kind: 'failure' },
       );
     }
   }

@@ -18,7 +18,7 @@ import type { ExamDraft } from '../../shared/models/exam.models';
     ReactiveFormsModule,
   ],
   template: `
-    <h2 mat-dialog-title>New examination</h2>
+    <h2 mat-dialog-title>Create exam</h2>
 
     <mat-dialog-content>
       <form [formGroup]="form" class="grid" novalidate>

@@ -31,7 +31,7 @@
         <mat-select formControlName="categoryId" data-testid="item-category">
           @for (category of categories.value() ?? []; track category.id) {
             <mat-option [value]="category.id" [disabled]="!category.isActive">
-              {{ category.name }}
+              {{ categoryName(category) }}
             </mat-option>
           }
         </mat-select>

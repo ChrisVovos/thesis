@@ -22,9 +22,11 @@ import { LoadState } from '../../shared/components/load-state/load-state';
 import { StatusChip } from '../../shared/components/status-chip/status-chip';
 import { Permissions } from '../../shared/models/auth.models';
 import {
+  categoryDisplayName,
   DIFFICULTY_LEVELS,
   ITEM_STATUSES,
   ITEM_TYPES,
+  type Category,
   type DifficultyLevel,
   type ItemQuery,
   type ItemStatus,
@@ -100,6 +102,10 @@ export class ItemListPage {
     params: () => ({ transport: this.transport.active() }),
     stream: () => this.taxonomy.categories(),
   });
+
+  protected categoryName(category: Category): string {
+    return categoryDisplayName(category, this.categories.value() ?? []);
+  }
 
   /** The rows currently displayed. */
   protected readonly rows = computed<readonly ItemSummary[]>(
