@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import type { ExamDraft } from '../../shared/models/exam.models';
 
-/** Collects the editorial details of a new exam. */
+/**
+ * Collects the editorial details of an exam. Opened without data it creates a new exam;
+ * opened with the current details it edits them.
+ */
 @Component({
   selector: 'app-new-exam-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,7 +21,7 @@ import type { ExamDraft } from '../../shared/models/exam.models';
     ReactiveFormsModule,
   ],
   template: `
-    <h2 mat-dialog-title>New examination</h2>
+    <h2 mat-dialog-title>{{ existing ? 'Edit examination' : 'New examination' }}</h2>
 
     <mat-dialog-content>
       <form [formGroup]="form" class="grid" novalidate>
@@ -57,7 +60,7 @@ import type { ExamDraft } from '../../shared/models/exam.models';
     <mat-dialog-actions align="end">
       <button matButton type="button" mat-dialog-close>Cancel</button>
       <button matButton="filled" type="button" (click)="confirm()" data-testid="confirm-new-exam">
-        Create
+        {{ existing ? 'Save' : 'Create' }}
       </button>
     </mat-dialog-actions>
   `,
@@ -77,15 +80,21 @@ export class NewExamDialog {
   private readonly formBuilder = inject(FormBuilder);
   private readonly dialogRef = inject(MatDialogRef<NewExamDialog, ExamDraft | undefined>);
 
+  /** The current details when editing, or `null` when creating. */
+  protected readonly existing = inject<ExamDraft | null>(MAT_DIALOG_DATA, { optional: true });
+
   /** The details form. */
   protected readonly form = this.formBuilder.nonNullable.group({
-    title: ['', [Validators.required, Validators.maxLength(256)]],
-    description: [''],
-    timeLimitMinutes: this.formBuilder.control<number | null>(60, [
-      Validators.min(1),
-      Validators.max(1440),
-    ]),
-    passingScorePercentage: [50, [Validators.required, Validators.min(0), Validators.max(100)]],
+    title: [this.existing?.title ?? '', [Validators.required, Validators.maxLength(256)]],
+    description: [this.existing?.description ?? ''],
+    timeLimitMinutes: this.formBuilder.control<number | null>(
+      this.existing ? (this.existing.timeLimitMinutes ?? null) : 60,
+      [Validators.min(1), Validators.max(1440)],
+    ),
+    passingScorePercentage: [
+      this.existing?.passingScorePercentage ?? 50,
+      [Validators.required, Validators.min(0), Validators.max(100)],
+    ],
   });
 
   /** Closes the dialog with the entered details. */

@@ -34,7 +34,8 @@ const LABELS: Readonly<Record<string, string>> = {
 /**
  * The palette that makes a value recognisable at a glance.
  *
- * Lifecycle statuses run neutral to green as an item matures, difficulties run light to dark blue as
+ * Lifecycle statuses run neutral to green as an item matures, and an archived exam turns amber so it
+ * stands apart from a draft. Difficulties run light to dark blue as
  * they get harder, and answer shapes use a separate violet family so the two are never confused. The
  * marker's flags use the warning family: amber for length, orange for something the examiner should
  * check, red for a response that could not really be marked.
@@ -45,7 +46,7 @@ const CHIP_CLASS: Readonly<Record<string, string>> = {
   Approved: 'chip-info',
   Published: 'chip-success',
   Retired: 'chip-muted',
-  Archived: 'chip-muted',
+  Archived: 'chip-warn',
 
   VeryEasy: 'chip-level-1',
   Easy: 'chip-level-2',

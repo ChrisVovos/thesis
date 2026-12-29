@@ -8,6 +8,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule, type PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
@@ -21,7 +22,13 @@ import { ExamsGateway } from '../../data-access/gateways/exams.gateway';
 import { LoadState } from '../../shared/components/load-state/load-state';
 import { StatusChip } from '../../shared/components/status-chip/status-chip';
 import { Permissions } from '../../shared/models/auth.models';
-import { EXAM_STATUSES, type ExamQuery, type ExamStatus } from '../../shared/models/exam.models';
+import {
+  EXAM_STATUSES,
+  type ExamDraft,
+  type ExamQuery,
+  type ExamStatus,
+  type ExamSummary,
+} from '../../shared/models/exam.models';
 import { NewExamDialog } from './new-exam.dialog';
 
 /** The exam list. */
@@ -38,6 +45,7 @@ import { NewExamDialog } from './new-exam.dialog';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatPaginatorModule,
     MatSelectModule,
     MatTableModule,
@@ -129,6 +137,42 @@ import { NewExamDialog } from './new-exam.dialog';
             <td mat-cell *matCellDef="let exam">{{ exam.createdAtUtc | date: 'shortDate' }}</td>
           </ng-container>
 
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let exam">
+              <button
+                matIconButton
+                type="button"
+                [matMenuTriggerFor]="rowMenu"
+                [attr.aria-label]="'Actions for ' + exam.title"
+                [attr.data-testid]="'exam-actions-' + exam.id"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+
+              <mat-menu #rowMenu="matMenu">
+                <a mat-menu-item [routerLink]="['/exams', exam.id]">
+                  <mat-icon>visibility</mat-icon>
+                  <span>Open</span>
+                </a>
+
+                @if (canUpdate() && exam.status === 'Draft') {
+                  <button mat-menu-item type="button" (click)="edit(exam)">
+                    <mat-icon>edit</mat-icon>
+                    <span>Edit</span>
+                  </button>
+                }
+
+                @if (canDelete() && exam.status !== 'Published') {
+                  <button mat-menu-item type="button" (click)="remove(exam)">
+                    <mat-icon>delete</mat-icon>
+                    <span>Delete</span>
+                  </button>
+                }
+              </mat-menu>
+            </td>
+          </ng-container>
+
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
           <tr mat-row *matRowDef="let row; columns: columns"></tr>
         </table>
@@ -157,13 +201,19 @@ export class ExamListPage {
   private readonly transport = inject(TransportService);
 
   protected readonly statuses = EXAM_STATUSES;
-  protected readonly columns = ['title', 'status', 'composition', 'owner', 'created'];
+  protected readonly columns = ['title', 'status', 'composition', 'owner', 'created', 'actions'];
 
   /** The criteria currently applied. */
   protected readonly criteria = signal<ExamQuery>({ page: 1, pageSize: 20 });
 
   /** Whether the signed-in user may assemble exams. */
   protected readonly canCreate = computed(() => this.auth.has(Permissions.ExamsCreate));
+
+  /** Whether the signed-in user may edit exams. */
+  protected readonly canUpdate = computed(() => this.auth.has(Permissions.ExamsUpdate));
+
+  /** Whether the signed-in user may delete exams. */
+  protected readonly canDelete = computed(() => this.auth.has(Permissions.ExamsDelete));
 
   /** The current page of exams; re-runs when the transport changes. */
   protected readonly page = rxResource({
@@ -195,6 +245,59 @@ export class ExamListPage {
       page: event.pageIndex + 1,
       pageSize: event.pageSize,
     }));
+  }
+
+  /**
+   * Edits the editorial details of a draft exam.
+   * @param exam The exam to edit.
+   */
+  protected async edit(exam: ExamSummary): Promise<void> {
+    const current: ExamDraft = {
+      title: exam.title,
+      description: exam.description ?? null,
+      timeLimitMinutes: exam.timeLimitMinutes ?? null,
+      passingScorePercentage: exam.passingScorePercentage,
+    };
+    const draft = await firstValueFrom(
+      this.dialog.open(NewExamDialog, { data: current }).afterClosed(),
+    );
+    if (!draft) {
+      return;
+    }
+
+    try {
+      await firstValueFrom(this.exams.update(exam.id, draft));
+      this.notifications.success('The exam was updated.');
+      this.page.reload();
+    } catch (error: unknown) {
+      this.notifications.failure(
+        isAppError(error)
+          ? error
+          : { code: 'client.unexpected', message: 'The exam could not be updated.', kind: 'failure' },
+      );
+    }
+  }
+
+  /**
+   * Logically deletes an exam after confirmation. Published exams must be archived first.
+   * @param exam The exam to remove.
+   */
+  protected async remove(exam: ExamSummary): Promise<void> {
+    if (!window.confirm(`Delete the exam "${exam.title}"? This cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      await firstValueFrom(this.exams.remove(exam.id));
+      this.notifications.success('The exam was deleted.');
+      this.page.reload();
+    } catch (error: unknown) {
+      this.notifications.failure(
+        isAppError(error)
+          ? error
+          : { code: 'client.unexpected', message: 'The exam could not be deleted.', kind: 'failure' },
+      );
+    }
   }
 
   /** Collects the details of a new exam and opens the builder for it. */
