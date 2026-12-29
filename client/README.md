@@ -1,59 +1,56 @@
-# Client
+# Item Authoring — Angular client
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.34.
+The Angular 20 client of the item authoring platform. It has one feature set and can switch between
+two transports, REST and GraphQL, at runtime. The architecture, the backend and the full setup are
+described in the [repository README](../README.md). For copy-and-paste run instructions, see
+[howtoRunReadme.md](../howtoRunReadme.md).
+
+## Prerequisites
+
+- Node.js 20.19+, 22.12+ or 24.x
+- The API running on `http://localhost:5110` (`dotnet run --project src/ItemAuthoring.Api` from the
+  repository root)
 
 ## Development server
 
-To start a local development server, run:
-
-```bash
-ng serve
+```powershell
+npm install
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open `http://localhost:4200`. `npm start` runs `ng serve` with `proxy.conf.json`, which forwards
+`/api`, `/graphql` and `/health` to the API on `http://localhost:5110`, so the browser sees a single
+origin. The application reloads whenever a source file changes.
 
-## Code scaffolding
+Sign in as `administrator@itemauthoring.local` with the password printed by
+`scripts/init-dev-secrets.ps1`.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Commands
 
-```bash
-ng generate component component-name
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Dev server with the API proxy |
+| `npm run build` | Production build into `dist/` (AOT, budgets enforced) |
+| `npm run watch` | Development build in watch mode |
+| `npm test` | Jest unit and component tests in watch mode |
+| `npm run test:ci` | Jest single run with coverage |
+| `npm run lint` | ESLint with `angular-eslint` |
+| `npm run e2e:install` | Install the Playwright browser (once) |
+| `npm run e2e` | Playwright end-to-end suite, run over both transports |
+| `npm run codegen` | Regenerate the typed REST client and GraphQL operations from `../artifacts` |
+
+`npm run codegen` reads `../artifacts/openapi.json` and `../artifacts/schema.graphql`. Produce them
+with `../scripts/export-contracts.ps1`.
+
+## Structure
+
 ```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
+src/app/core/          guards, interceptors, auth, transport selection, error normalization
+src/app/features/      items, exams, launch, administration, auth — lazy loaded standalone routes
+src/app/shared/        reusable components (status chip, load state, transport selector) and models
+src/app/data-access/
+  gateways/            the transport-agnostic contracts
+  rest/                HttpClient implementations
+  graphql/             Apollo implementations
+e2e/                   Playwright specs
 ```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

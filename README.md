@@ -38,6 +38,8 @@ numbered version, so an exam assembled last term still contains what candidates 
 
 **Exam building.** Instructors assemble examinations from published items: sections, drag-and-drop
 ordering, per-exam score overrides, composition validation and a preview of the assembled paper.
+Each row of the exam list has an actions menu, as in the item bank: open the builder, edit the
+details of a draft exam, or delete an exam that is not published.
 
 **AI-assisted marking.** When a published exam is sat on the launch page, the examiner can ask Claude
 for a proposed mark on each essay — per-criterion breakdown, feedback and rationale included — and
@@ -57,7 +59,7 @@ surfaces enforce byte-for-byte the same rules.
 | --- | --- | --- |
 | .NET SDK | 10.0 or later | Builds and runs the backend |
 | Node.js | 20.19+, 22.12+ or 24.x | Builds and runs the Angular client |
-| SQL Server | 2022 or 2025 (LocalDB is fine for development) | The database |
+| SQL Server | 2022 or 2025 (LocalDB or Express is fine for development) | The database |
 | Anthropic API key | From the [Anthropic Console](https://console.anthropic.com/) | AI marking of essay responses; the API validates it at start-up and refuses to run without one |
 | Docker | Any recent version | Optional: the integration tests and the full stack |
 
@@ -67,6 +69,8 @@ Everything below assumes PowerShell on Windows; the commands are the same on mac
 ---
 
 ## Getting started
+
+> For a short, copy-and-paste version of these steps, see [howtoRunReadme.md](howtoRunReadme.md).
 
 ### 1. Generate the development secrets
 
@@ -91,13 +95,23 @@ On first start the API applies its migrations, seeds the permission catalogue, t
 and the administrator account, and — in `Development` — generates a sample item bank so there is
 something to look at.
 
+The default connection string targets LocalDB (`(localdb)\MSSQLLocalDB`). To use another instance,
+such as SQL Server Express, override it for the session before `dotnet run`:
+
+```powershell
+$env:ConnectionStrings__ItemAuthoringDatabase = 'Server=.\SQLEXPRESS;Database=ItemAuthoring;Trusted_Connection=True;TrustServerCertificate=True'
+```
+
+The default launch profile listens on HTTP only, which is what the client's proxy expects. Start it
+with `--launch-profile https` to listen on `https://localhost:7239` as well.
+
 | Endpoint | Address |
 | --- | --- |
-| REST | `https://localhost:7175/api/v1` |
-| Swagger UI | `https://localhost:7175/swagger` |
-| GraphQL | `https://localhost:7175/graphql` |
-| GraphQL IDE | `https://localhost:7175/graphql` in a browser (development only) |
-| Health | `https://localhost:7175/health` |
+| REST | `http://localhost:5110/api/v1` |
+| Swagger UI | `http://localhost:5110/swagger` |
+| GraphQL | `http://localhost:5110/graphql` |
+| GraphQL IDE | `http://localhost:5110/graphql` in a browser (development only) |
+| Health | `http://localhost:5110/health` |
 
 ### 3. Run the client
 
@@ -107,8 +121,9 @@ npm install
 npm start
 ```
 
-The client is served at `http://localhost:4200` and proxies `/api` and `/graphql` to the backend, so
-the browser sees a single origin.
+The client is served at `http://localhost:4200` and proxies `/api`, `/graphql` and `/health` to the
+backend on `http://localhost:5110` (see `client/proxy.conf.json`), so the browser sees a single
+origin. Sign in as `administrator@itemauthoring.local` with the password the secrets script printed.
 
 ### 4. Or run the whole stack in containers
 
@@ -414,6 +429,7 @@ scripts/                     developer scripts (secrets, contract export)
 src/                         the four backend projects
 tests/                       the three backend test projects
 docker-compose.yml           SQL Server + API + client
+howtoRunReadme.md            step-by-step instructions for running the application
 Directory.Build.props        nullable, latest analysers, warnings as errors, XML documentation
 Directory.Packages.props     central package version management
 ```
